@@ -1,3 +1,4 @@
+import { StudentAssignmentResponse } from "../types/assignment";
 import { StudentAttendanceResponse, GetStudentAttendanceParams } from "../types/attendance";
 import { ApiResponse, PagedResponse } from "../types/common";
 import { MyExamScheduleDetailRequest, MyExamScheduleDetailResponse } from "../types/examSchedule";
@@ -142,6 +143,22 @@ export const parentService = {
   ): Promise<ScheduleDetailItem[]> => {
     const response = await apiClient.get<ScheduleDetailItem[]>(
       `/parents/children/${studentId}/schedule`,
+      { params },
+    );
+    return response.data;
+  },
+
+  /**
+   * Bài tập của lớp con đang học trong năm học, kèm trạng thái nộp và điểm
+   * GET /parents/children/{studentId}/assignments?SchoolYear=&PageNumber=&PageSize=
+   * AuthN(login) + AuthZ(Parent) - 403 nếu không phải con của mình
+   */
+  getChildAssignments: async (
+    studentId: string,
+    params: { schoolYear: number; pageNumber?: number; pageSize?: number },
+  ): Promise<PagedResponse<StudentAssignmentResponse>> => {
+    const response = await apiClient.get<PagedResponse<StudentAssignmentResponse>>(
+      `/parents/children/${studentId}/assignments`,
       { params },
     );
     return response.data;
