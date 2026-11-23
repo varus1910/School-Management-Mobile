@@ -60,6 +60,20 @@ namespace School_Management.API.Services
             };
         }
 
+        public async Task<PaymentResponse> PayFeeForChild(Guid parentUserId, Guid studentId, Guid feeDetailId)
+        {
+            var (result, message) = await paymentRepository.PayFeeForChild(parentUserId, studentId, feeDetailId);
+            return message switch
+            {
+                "NOT_FOUND_STUDENT" => throw new NotFoundException("Học sinh không tồn tại"),
+                "NOT_FOUND_FEE_DETAIL" => throw new NotFoundException("Không tìm thấy loại phí này"),
+                "FEE_NOT_OF_STUDENT" => throw new ForbiddenException("Khoản phí này không thuộc về học sinh đã chọn"),
+                "FEE_ALREADY_PAID" => throw new ConflictException("Khoản phí này đã được thanh toán rồi"),
+                "SUCCESS" => result!,
+                _ => throw new Exception("Lỗi không xác định")
+            };
+        }
+
         public async Task<bool> ProcessWebhook(SepayWebhookRequest request)
         {
             var (result, message) = await paymentRepository.ProcessWebhook(request);
