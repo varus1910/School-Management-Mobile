@@ -12,5 +12,6 @@ namespace School_Management.API.Services
         public Task<List<ScheduleDetailResponse>> GetChildSchedule(Guid parentUserId, Guid studentId, ScheduleDetailIsActiveRequest request);
         public Task<List<MyExamScheduleDetailResponse>> GetChildExamSchedule(Guid parentUserId, Guid studentId, MyExamScheduleDetailRequest request);
         public Task<PagedResponse<AssignmentResponseForStudent>> GetChildAssignments(Guid parentUserId, Guid studentId, ParentChildAssignmentRequest request);
+        public Task<PaymentResponse> PayChildFee(Guid parentUserId, Guid studentId, Guid feeDetailId);
     }
 }

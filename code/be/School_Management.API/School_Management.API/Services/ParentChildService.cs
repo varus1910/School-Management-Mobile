@@ -16,9 +16,11 @@ namespace School_Management.API.Services
         private readonly IExamScheduleService examScheduleService;
         private readonly IAssignmentService assignmentService;
         private readonly IClassYearService classYearService;
+        private readonly IPaymentService paymentService;
 
-        public ParentChildService(IParentAccessService parentAccessService, IStudentRepository studentRepository, IFeeDetailService feeDetailService, IResultService resultService, IAttendanceService attendanceService, IScheduleService scheduleService, IExamScheduleService examScheduleService, IAssignmentService assignmentService, IClassYearService classYearService)
+        public ParentChildService(IParentAccessService parentAccessService, IStudentRepository studentRepository, IFeeDetailService feeDetailService, IResultService resultService, IAttendanceService attendanceService, IScheduleService scheduleService, IExamScheduleService examScheduleService, IAssignmentService assignmentService, IClassYearService classYearService, IPaymentService paymentService)
         {
+            this.paymentService = paymentService;
             this.assignmentService = assignmentService;
             this.classYearService = classYearService;
             this.parentAccessService = parentAccessService;
@@ -91,6 +93,13 @@ namespace School_Management.API.Services
                 PageNumber = request.PageNumber,
                 PageSize = request.PageSize
             }, studentUserId);
+        }
+
+        public async Task<PaymentResponse> PayChildFee(Guid parentUserId, Guid studentId, Guid feeDetailId)
+        {
+            // Chỉ phụ huynh của học sinh này mới được tạo đơn thanh toán
+            await parentAccessService.EnsureParentOwnsStudent(parentUserId, studentId);
+            return await paymentService.PayFeeForChild(parentUserId, studentId, feeDetailId);
         }
 
         // Kiểm tra quyền sở hữu rồi trả về userId của học sinh để tái dùng các service của Student
