@@ -101,6 +101,46 @@ namespace School_Management.API.Repositories
             return (ToPaymentResponse(payment), "SUCCESS");
         }
 
+        // Phụ huynh thanh toán một khoản học phí cho con. Giữ UserId là học sinh để webhook SePay
+        // ghi nhận khoản phí như khi học sinh tự trả; PaidByUserId lưu phụ huynh để báo kết quả đúng người.
+        public async Task<(PaymentResponse? data, string message)> PayFeeForChild(Guid parentUserId, Guid studentId, Guid feeDetailId)
+        {
+            var studentUserId = await context.Student
+                                             .AsNoTracking()
+                                             .Where(x => x.Id == studentId)
+                                             .Select(x => (Guid?)x.UserId)
+                                             .FirstOrDefaultAsync();
+            if (studentUserId == null) return (null, "NOT_FOUND_STUDENT");
+
+            var feeDetail = await context.FeeDetail.AsNoTracking().FirstOrDefaultAsync(x => x.Id == feeDetailId);
+            if (feeDetail == null) return (null, "NOT_FOUND_FEE_DETAIL");
+            if (feeDetail.StudentId != studentId) return (null, "FEE_NOT_OF_STUDENT");
+            if (feeDetail.Status == "Đã đóng") return (null, "FEE_ALREADY_PAID");
+
+            var payment = new Payment
+            {
+                Id = Guid.NewGuid(),
+                Status = "Chưa đóng",
+                ActualAmount = 0,
+                Amount = feeDetail.AmountDue,
+                FeeDetailId = feeDetail.Id,
+                CourseId = null,
+                CreatedAt = DateTimeOffset.Now.ToUniversalTime(),
+                PaidAt = null,
+                Type = "Fee",
+                UserId = studentUserId.Value,
+                PaidByUserId = parentUserId,
+                TransactionId = null,
+                Description = $"Thanh toán {feeDetail.Reason.ToLower()}",
+                OrderCode = NewOrderCode(),
+            };
+
+            context.Payment.Add(payment);
+            await context.SaveChangesAsync();
+
+            return (ToPaymentResponse(payment), "SUCCESS");
+        }
+
         // Mã đơn dùng để đối soát chuyển khoản SePay
         private static string NewOrderCode()
         {
