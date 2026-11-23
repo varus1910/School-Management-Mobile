@@ -66,6 +66,7 @@ export default function ParentLayout() {
       <Stack.Screen name="index" options={{ animation: "none", title: "Trang chủ Phụ huynh" }} />
       <Stack.Screen name="profile" options={{ animation: "none", title: "Hồ sơ cá nhân" }} />
       <Stack.Screen name="fees" options={{ animation: "none", title: "Học phí của con" }} />
+      <Stack.Screen name="assignments" options={{ title: "Bài tập của con" }} />
       <Stack.Screen name="results" options={{ animation: "none", title: "Kết quả học tập" }} />
       <Stack.Screen name="attendance" options={{ title: "Lịch sử điểm danh" }} />
       <Stack.Screen name="timetable" options={{ title: "Thời khóa biểu" }} />
