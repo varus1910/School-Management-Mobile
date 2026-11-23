@@ -40,6 +40,8 @@ export interface StudentAssignmentResponse {
   className: string;
   classYearId: string;
   status: string | null;
+  score?: number | null;
+  timeSubmit?: string | null;
 }
 
 // ─── Query Params ──────────────────────────────────────────────────────────────
