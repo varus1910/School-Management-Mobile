@@ -189,6 +189,23 @@ namespace School_Management.API.Controllers
             return Ok(result);
         }
 
+        [HttpPost]
+        [Route("children/{studentId:guid}/payments")]
+        [ValidateModel]
+        [Authorize(Roles = "Parent")]
+        public async Task<IActionResult> PayChildFee([FromRoute] Guid studentId, [FromBody] ParentPaymentRequest request)
+        {
+            if (!TryGetUserId(out var userId)) return InvalidSession();
+
+            var result = await parentChildService.PayChildFee(userId, studentId, request.FeeDetailId!.Value);
+            return StatusCode(201, new
+            {
+                success = true,
+                message = "Hãy thanh toán đơn hàng này",
+                data = result
+            });
+        }
+
         private bool TryGetUserId(out Guid userId)
         {
             return Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId);
