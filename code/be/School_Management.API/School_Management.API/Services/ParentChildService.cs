@@ -14,9 +14,13 @@ namespace School_Management.API.Services
         private readonly IAttendanceService attendanceService;
         private readonly IScheduleService scheduleService;
         private readonly IExamScheduleService examScheduleService;
+        private readonly IAssignmentService assignmentService;
+        private readonly IClassYearService classYearService;
 
-        public ParentChildService(IParentAccessService parentAccessService, IStudentRepository studentRepository, IFeeDetailService feeDetailService, IResultService resultService, IAttendanceService attendanceService, IScheduleService scheduleService, IExamScheduleService examScheduleService)
+        public ParentChildService(IParentAccessService parentAccessService, IStudentRepository studentRepository, IFeeDetailService feeDetailService, IResultService resultService, IAttendanceService attendanceService, IScheduleService scheduleService, IExamScheduleService examScheduleService, IAssignmentService assignmentService, IClassYearService classYearService)
         {
+            this.assignmentService = assignmentService;
+            this.classYearService = classYearService;
             this.parentAccessService = parentAccessService;
             this.studentRepository = studentRepository;
             this.feeDetailService = feeDetailService;
@@ -58,6 +62,35 @@ namespace School_Management.API.Services
             // của học sinh (không có role Teacher) để nó đi vào nhánh dành cho học sinh.
             var identity = new ClaimsIdentity(new[] { new Claim(ClaimTypes.NameIdentifier, studentUserId.ToString()) });
             return await examScheduleService.GetMyExamSchedule(request, new ClaimsPrincipal(identity));
+        }
+
+        public async Task<PagedResponse<AssignmentResponseForStudent>> GetChildAssignments(Guid parentUserId, Guid studentId, ParentChildAssignmentRequest request)
+        {
+            var studentUserId = await ResolveStudentUserId(parentUserId, studentId);
+
+            ClassYearResponse classYear;
+            try
+            {
+                classYear = await classYearService.GetMyClassForStudent(new ClassOfStudentRequest { SchoolYear = request.SchoolYear }, studentUserId);
+            }
+            catch (NotFoundException)
+            {
+                // Con chưa có lớp trong năm học này: trả danh sách rỗng thay vì báo lỗi
+                return new PagedResponse<AssignmentResponseForStudent>
+                {
+                    Items = new List<AssignmentResponseForStudent>(),
+                    PageNumber = request.PageNumber,
+                    PageSize = request.PageSize,
+                    TotalCount = 0
+                };
+            }
+
+            return await assignmentService.GetMyAssignmentsForStudent(new AssignmentForStudentRequest
+            {
+                ClassYearId = classYear.ClassYearId,
+                PageNumber = request.PageNumber,
+                PageSize = request.PageSize
+            }, studentUserId);
         }
 
         // Kiểm tra quyền sở hữu rồi trả về userId của học sinh để tái dùng các service của Student
