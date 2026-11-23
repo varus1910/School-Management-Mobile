@@ -105,7 +105,7 @@ export default function ParentFeesScreen() {
               {fees.filter((f) => f.status === "Đã đóng").length} khoản đã đóng
             </Text>
             <Text style={{ fontFamily: "Poppins-Regular" }} className="text-white/70 text-[10px] mt-3">
-              Học sinh thanh toán học phí trong ứng dụng hoặc đóng trực tiếp tại trường.
+              Bạn có thể thanh toán cho con bằng mã QR trong ứng dụng, hoặc đóng trực tiếp tại trường.
             </Text>
           </View>
         )}
@@ -155,6 +155,22 @@ function FeeCard({ data }: { data: FeeDetailResponse }) {
           </Text>
         </View>
       </View>
+
+      {!isPaid && (
+        <TouchableOpacity
+          onPress={() =>
+            router.push({
+              pathname: "/parent/payment-detail",
+              params: { id: data.id, schoolYear: String(data.schoolYear) },
+            } as any)
+          }
+          className="bg-blue-600 py-3 rounded-2xl items-center mt-1"
+        >
+          <Text style={{ fontFamily: "Poppins-Bold" }} className="text-white text-xs">
+            THANH TOÁN CHO CON
+          </Text>
+        </TouchableOpacity>
+      )}
 
       {isPaid && data.paidAt && (
         <View className="bg-gray-50/80 rounded-2xl p-3 mt-1">
