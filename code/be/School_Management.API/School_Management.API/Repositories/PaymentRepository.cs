@@ -78,9 +78,6 @@ namespace School_Management.API.Repositories
                 feeDetailId = feeDetail.Id;
             }
 
-            var random = new Random().Next(100, 999);
-            var digit = DateTime.Now.ToString("yyMMddHHmmss") + random;
-
             var payment = new Payment
             {
                 Id = Guid.NewGuid(),
@@ -95,13 +92,27 @@ namespace School_Management.API.Repositories
                 UserId = userId,
                 TransactionId = null,
                 Description = description,
-                OrderCode = $"Bill{digit}",
+                OrderCode = NewOrderCode(),
             };
 
             context.Payment.Add(payment);
             await context.SaveChangesAsync();
 
-            var result = new PaymentResponse
+            return (ToPaymentResponse(payment), "SUCCESS");
+        }
+
+        // Mã đơn dùng để đối soát chuyển khoản SePay
+        private static string NewOrderCode()
+        {
+            var random = new Random().Next(100, 999);
+            var digit = DateTime.Now.ToString("yyMMddHHmmss") + random;
+            return $"Bill{digit}";
+        }
+
+        // Thông tin chuyển khoản + mã QR trả về cho app
+        private static PaymentResponse ToPaymentResponse(Payment payment)
+        {
+            return new PaymentResponse
             {
                 Description = payment.Description,
                 AccountName = "LE THI HONG ANH",
@@ -113,8 +124,6 @@ namespace School_Management.API.Repositories
                 PaymentId = payment.Id,
                 QrCodeUrl = $"https://qr.sepay.vn/img?bank=MBBank&acc=VQRQAILYM9270&template=compact&amount={payment.Amount}&des={payment.OrderCode}"
             };
-            
-            return (result, "SUCCESS");
         }
 
         public async Task<(bool result, string message)> ProcessWebhook(SepayWebhookRequest request)
