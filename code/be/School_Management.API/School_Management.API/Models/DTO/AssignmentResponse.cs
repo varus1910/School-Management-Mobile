@@ -20,5 +20,7 @@ namespace School_Management.API.Models.DTO
     public class AssignmentResponseForStudent : AssignmentResponse
     {
         public string? Status { get; set; }
+        public float? Score { get; set; }
+        public DateTimeOffset? TimeSubmit { get; set; }
     }
 }
