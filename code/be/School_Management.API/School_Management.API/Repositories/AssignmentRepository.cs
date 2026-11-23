@@ -335,6 +335,8 @@ namespace School_Management.API.Repositories
                 Title = x.Title,
                 TeacherName = x.TeacherSubject.Teacher.User.FullName,
                 Status = x.Submissions.Where(g => g.StudentId == student.Id).Select(h => h.Status).FirstOrDefault(),
+                Score = x.Submissions.Where(g => g.StudentId == student.Id).Select(h => h.Score).FirstOrDefault(),
+                TimeSubmit = x.Submissions.Where(g => g.StudentId == student.Id).Select(h => (DateTimeOffset?)h.TimeSubmit).FirstOrDefault(),
             }).ToListAsync();
 
             return (new PagedResponse<AssignmentResponseForStudent>
