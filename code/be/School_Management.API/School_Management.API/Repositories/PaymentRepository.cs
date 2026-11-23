@@ -181,7 +181,8 @@ namespace School_Management.API.Repositories
 
             if (payment == null) return (false, "PAYMENT_NOT_FOUND");
 
-            string userId = payment.UserId.ToString();
+            // Người nhận kết quả qua SignalR: người thực hiện thanh toán (phụ huynh nếu trả thay con, ngược lại là học sinh)
+            string userId = (payment.PaidByUserId ?? payment.UserId).ToString();
 
             var student = await context.Student
                 .Include(x => x.User)
@@ -271,6 +272,18 @@ namespace School_Management.API.Repositories
 
             await SendPaymentNotify(userId, true, "Thanh toán thành công!");
 
+            if (payment.PaidByUserId.HasValue && payment.PaidByUserId != payment.UserId)
+            {
+                try
+                {
+                    await SendPaymentNotify(payment.UserId.ToString(), true, "Phụ huynh đã thanh toán khoản phí này cho bạn.");
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "SignalR notify to student failed PaymentId: {Id}", payment.Id);
+                }
+            }
+
             try
             {
                 // Thêm dòng log này để biết là code đã chạy tới đây
@@ -278,7 +291,9 @@ namespace School_Management.API.Repositories
 
                 await notificationService.CreateNotification(new CreateNotificationRequest
                 {
-                    Content = $"Học sinh {studentName} đã thanh toán [{itemName}]",
+                    Content = payment.PaidByUserId.HasValue
+                        ? $"Phụ huynh đã thanh toán [{itemName}] cho học sinh {studentName}"
+                        : $"Học sinh {studentName} đã thanh toán [{itemName}]",
                     Title = payment.CourseId.HasValue ? "Mua khóa học mới" : "Thanh toán học phí",
                     Type = payment.CourseId.HasValue ? "Mua khóa học" : "Thanh toán học phí",
                     UserId = notifyUserIds
@@ -299,7 +314,7 @@ namespace School_Management.API.Repositories
             try
             {
                 var parentUserIds = await parentRepository.GetParentUserIdsByStudentIds(new[] { student.Id });
-                if (parentUserIds.Count > 0)
+                if (!payment.PaidByUserId.HasValue && parentUserIds.Count > 0)
                 {
                     await notificationService.CreateNotification(new CreateNotificationRequest
                     {
@@ -315,6 +330,45 @@ namespace School_Management.API.Repositories
             catch (Exception ex)
             {
                 logger.LogError(ex, "Push notification to parents failed");
+            }
+
+            // Phụ huynh trả thay con: báo cho các phụ huynh khác và cho học sinh
+            if (payment.PaidByUserId.HasValue)
+            {
+                try
+                {
+                    var payerId = payment.PaidByUserId.Value;
+                    var payerName = await context.Users.AsNoTracking()
+                                                       .Where(x => x.Id == payerId)
+                                                       .Select(x => x.FullName)
+                                                       .FirstOrDefaultAsync() ?? "Phụ huynh";
+
+                    var otherParents = (await parentRepository.GetParentUserIdsByStudentIds(new[] { student.Id }))
+                                            .Where(x => x != payerId)
+                                            .ToList();
+                    if (otherParents.Count > 0)
+                    {
+                        await notificationService.CreateNotification(new CreateNotificationRequest
+                        {
+                            Content = $"Phụ huynh {payerName} đã thanh toán [{itemName}] cho {studentName}",
+                            Title = "Phụ huynh thanh toán học phí",
+                            Type = "Thanh toán học phí",
+                            UserId = otherParents
+                        });
+                    }
+
+                    await notificationService.CreateNotification(new CreateNotificationRequest
+                    {
+                        Content = $"Phụ huynh {payerName} đã thanh toán [{itemName}] cho bạn",
+                        Title = "Phụ huynh đã đóng học phí",
+                        Type = "Thanh toán học phí",
+                        UserId = new List<Guid> { payment.UserId }
+                    });
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Push notification for parent payment failed");
+                }
             }
 
             return (true, "SUCCESS");
