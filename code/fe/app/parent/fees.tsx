@@ -127,8 +127,18 @@ export default function ParentFeesScreen() {
 function FeeCard({ data }: { data: FeeDetailResponse }) {
   const isPaid = data.status === 'Đã đóng';
 
+  // Bấm vào thẻ khoản chưa đóng để mở màn thanh toán (mã QR)
+  const openPayment = () =>
+    router.push({
+      pathname: "/parent/payment-detail",
+      params: { id: data.id, schoolYear: String(data.schoolYear) },
+    } as any);
+
   return (
-    <View
+    <TouchableOpacity
+      activeOpacity={0.85}
+      disabled={isPaid}
+      onPress={openPayment}
       className="bg-white rounded-[28px] p-5 mb-4 shadow-sm shadow-gray-100 border border-gray-100"
     >
       <View className="flex-row justify-between items-start mb-4">
@@ -179,7 +189,7 @@ function FeeCard({ data }: { data: FeeDetailResponse }) {
           </Text>
         </View>
       )}
-    </View>
+    </TouchableOpacity>
   );
 }
 
