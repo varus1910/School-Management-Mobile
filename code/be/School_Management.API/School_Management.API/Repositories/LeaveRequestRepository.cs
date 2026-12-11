@@ -150,6 +150,70 @@ namespace School_Management.API.Repositories
             return (await GetResponseById(entity.Id), "SUCCESS");
         }
 
+        public async Task<(PagedResponse<LeaveRequestResponse>? data, string message)> GetHomeroomLeaveRequests(Guid teacherUserId, LeaveRequestFilterRequest request)
+        {
+            var teacherId = await context.Teacher.AsNoTracking()
+                                         .Where(x => x.UserId == teacherUserId)
+                                         .Select(x => (Guid?)x.Id)
+                                         .FirstOrDefaultAsync();
+            if (teacherId == null) return (null, "NOT_FOUND_TEACHER");
+
+            // Chỉ thấy đơn của các lớp mà mình là giáo viên chủ nhiệm
+            var query = context.LeaveRequest.AsNoTracking()
+                               .Where(x => x.ClassYear!.HomeRoomId == teacherId);
+
+            if (!string.IsNullOrWhiteSpace(request.Status))
+            {
+                var status = request.Status.Trim();
+                query = query.Where(x => x.Status == status);
+            }
+
+            if (request.StudentId.HasValue)
+                query = query.Where(x => x.StudentId == request.StudentId.Value);
+
+            var totalCount = await query.CountAsync();
+            // Đơn chờ duyệt lên đầu, sau đó theo thời gian tạo mới nhất
+            var items = await query.OrderBy(x => x.Status == LeaveRequestStatus.Pending ? 0 : 1)
+                                   .ThenByDescending(x => x.CreatedAt)
+                                   .Skip((request.PageNumber - 1) * request.PageSize)
+                                   .Take(request.PageSize)
+                                   .Select(ToResponse)
+                                   .ToListAsync();
+
+            return (new PagedResponse<LeaveRequestResponse>
+            {
+                Items = items,
+                PageNumber = request.PageNumber,
+                PageSize = request.PageSize,
+                TotalCount = totalCount
+            }, "SUCCESS");
+        }
+
+        public async Task<(LeaveRequestResponse? data, string message)> ReviewLeaveRequest(Guid teacherUserId, Guid leaveRequestId, ReviewLeaveRequestRequest request)
+        {
+            var teacherId = await context.Teacher.AsNoTracking()
+                                         .Where(x => x.UserId == teacherUserId)
+                                         .Select(x => (Guid?)x.Id)
+                                         .FirstOrDefaultAsync();
+            if (teacherId == null) return (null, "NOT_FOUND_TEACHER");
+
+            var entity = await context.LeaveRequest.Include(x => x.ClassYear)
+                                      .FirstOrDefaultAsync(x => x.Id == leaveRequestId);
+            if (entity == null) return (null, "NOT_FOUND_REQUEST");
+
+            // Chỉ giáo viên chủ nhiệm của lớp mới được duyệt
+            if (entity.ClassYear == null || entity.ClassYear.HomeRoomId != teacherId) return (null, "FORBIDDEN_NOT_HOMEROOM");
+            if (entity.Status != LeaveRequestStatus.Pending) return (null, "INVALID_STATUS");
+
+            entity.Status = request.Approve == true ? LeaveRequestStatus.Approved : LeaveRequestStatus.Rejected;
+            entity.ReviewedByTeacherId = teacherId;
+            entity.ReviewNote = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
+            entity.ReviewedAt = DateTimeOffset.UtcNow;
+            await context.SaveChangesAsync();
+
+            return (await GetResponseById(entity.Id), "SUCCESS");
+        }
+
         public async Task<Guid?> GetHomeroomTeacherUserId(Guid leaveRequestId)
         {
             return await context.LeaveRequest.AsNoTracking()
