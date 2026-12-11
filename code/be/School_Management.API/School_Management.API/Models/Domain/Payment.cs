@@ -9,6 +9,8 @@ namespace School_Management.API.Models.Domain
         [Key]
         public Guid Id { get; set; }
         public Guid UserId { get; set; }
+        // Người thực hiện thanh toán khi khác học sinh (phụ huynh trả thay con). Null = học sinh tự trả.
+        public Guid? PaidByUserId { get; set; }
         public decimal Amount { get; set; }
         public decimal ActualAmount { get; set; }
         public string OrderCode { get; set; } = string.Empty;

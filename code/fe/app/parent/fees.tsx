@@ -105,7 +105,7 @@ export default function ParentFeesScreen() {
               {fees.filter((f) => f.status === "Đã đóng").length} khoản đã đóng
             </Text>
             <Text style={{ fontFamily: "Poppins-Regular" }} className="text-white/70 text-[10px] mt-3">
-              Học sinh thanh toán học phí trong ứng dụng hoặc đóng trực tiếp tại trường.
+              Bạn có thể thanh toán cho con bằng mã QR trong ứng dụng, hoặc đóng trực tiếp tại trường.
             </Text>
           </View>
         )}
@@ -127,8 +127,18 @@ export default function ParentFeesScreen() {
 function FeeCard({ data }: { data: FeeDetailResponse }) {
   const isPaid = data.status === 'Đã đóng';
 
+  // Bấm vào thẻ khoản chưa đóng để mở màn thanh toán (mã QR)
+  const openPayment = () =>
+    router.push({
+      pathname: "/parent/payment-detail",
+      params: { id: data.id, schoolYear: String(data.schoolYear) },
+    } as any);
+
   return (
-    <View
+    <TouchableOpacity
+      activeOpacity={0.85}
+      disabled={isPaid}
+      onPress={openPayment}
       className="bg-white rounded-[28px] p-5 mb-4 shadow-sm shadow-gray-100 border border-gray-100"
     >
       <View className="flex-row justify-between items-start mb-4">
@@ -156,6 +166,22 @@ function FeeCard({ data }: { data: FeeDetailResponse }) {
         </View>
       </View>
 
+      {!isPaid && (
+        <TouchableOpacity
+          onPress={() =>
+            router.push({
+              pathname: "/parent/payment-detail",
+              params: { id: data.id, schoolYear: String(data.schoolYear) },
+            } as any)
+          }
+          className="bg-blue-600 py-3 rounded-2xl items-center mt-1"
+        >
+          <Text style={{ fontFamily: "Poppins-Bold" }} className="text-white text-xs">
+            THANH TOÁN CHO CON
+          </Text>
+        </TouchableOpacity>
+      )}
+
       {isPaid && data.paidAt && (
         <View className="bg-gray-50/80 rounded-2xl p-3 mt-1">
           <Text style={{ fontFamily: 'Poppins-Medium', fontSize: 11 }} className="text-gray-500">
@@ -163,7 +189,7 @@ function FeeCard({ data }: { data: FeeDetailResponse }) {
           </Text>
         </View>
       )}
-    </View>
+    </TouchableOpacity>
   );
 }
 

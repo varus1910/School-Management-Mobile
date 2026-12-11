@@ -19,6 +19,7 @@ namespace School_Management.API.Data
         public DbSet<Student> Student { get; set; }
         public DbSet<Parent> Parent { get; set; }
         public DbSet<ParentStudent> ParentStudent { get; set; }
+        public DbSet<LeaveRequest> LeaveRequest { get; set; }
         public DbSet<ClassYear> ClassYear { get; set; }
         public DbSet<StudentClassYear> StudentClassYear { get; set; }
         public DbSet<TeacherSubject> TeacherSubject { get; set; }

@@ -175,6 +175,37 @@ namespace School_Management.API.Controllers
             });
         }
 
+        [HttpGet]
+        [Route("children/{studentId:guid}/assignments")]
+        [ValidateModel]
+        [Authorize(Roles = "Parent")]
+        public async Task<IActionResult> GetChildAssignments([FromRoute] Guid studentId, [FromQuery] ParentChildAssignmentRequest request)
+        {
+            if (!TryGetUserId(out var userId)) return InvalidSession();
+            if (request.PageNumber <= 0) request.PageNumber = 1;
+            if (request.PageSize <= 0) request.PageSize = 10;
+
+            var result = await parentChildService.GetChildAssignments(userId, studentId, request);
+            return Ok(result);
+        }
+
+        [HttpPost]
+        [Route("children/{studentId:guid}/payments")]
+        [ValidateModel]
+        [Authorize(Roles = "Parent")]
+        public async Task<IActionResult> PayChildFee([FromRoute] Guid studentId, [FromBody] ParentPaymentRequest request)
+        {
+            if (!TryGetUserId(out var userId)) return InvalidSession();
+
+            var result = await parentChildService.PayChildFee(userId, studentId, request.FeeDetailId!.Value);
+            return StatusCode(201, new
+            {
+                success = true,
+                message = "Hãy thanh toán đơn hàng này",
+                data = result
+            });
+        }
+
         private bool TryGetUserId(out Guid userId)
         {
             return Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId);

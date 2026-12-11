@@ -39,6 +39,8 @@ const SHORTCUTS: ShortcutItem[] = [
   { icon: "time", label: "Lịch học", route: "/parent/timetable", color: "#D97706", bg: "bg-amber-50" },
   { icon: "document-text", label: "Lịch thi", route: "/parent/exam-schedule", color: "#6366F1", bg: "bg-indigo-50" },
   { icon: "card", label: "Học phí", route: "/parent/fees", color: "#14B8A6", bg: "bg-teal-50" },
+  { icon: "book", label: "Bài tập", route: "/parent/assignments", color: "#0EA5E9", bg: "bg-sky-50" },
+  { icon: "mail", label: "Xin nghỉ phép", route: "/parent/leave-requests", color: "#EC4899", bg: "bg-pink-50" },
   { icon: "chatbubbles", label: "Tin nhắn", route: "/parent/chat", color: "#06B6D4", bg: "bg-cyan-50" },
   { icon: "sparkles", label: "AI Chat", route: "/parent/ai-chat", color: "#8B5CF6", bg: "bg-violet-50" },
 ];

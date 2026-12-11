@@ -165,6 +165,8 @@ builder.Services.AddScoped<IParentRepository, ParentRepository>();
 builder.Services.AddScoped<IParentAccessService, ParentAccessService>();
 builder.Services.AddScoped<IParentService, ParentService>();
 builder.Services.AddScoped<IParentChildService, ParentChildService>();
+builder.Services.AddScoped<ILeaveRequestRepository, LeaveRequestRepository>();
+builder.Services.AddScoped<ILeaveRequestService, LeaveRequestService>();
 
 // Add logger into our project
 var logger = new LoggerConfiguration()
