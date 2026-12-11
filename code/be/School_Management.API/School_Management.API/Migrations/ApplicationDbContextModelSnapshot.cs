@@ -798,6 +798,76 @@ namespace School_Management.API.Migrations
                     b.ToTable("KnowledgeBase");
                 });
 
+            modelBuilder.Entity("School_Management.API.Models.Domain.LeaveRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClassYearId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("FromDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ImagePublicId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("ParentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("ReviewNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ReviewedByTeacherId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("ToDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentId");
+
+                    b.HasIndex("ReviewedByTeacherId");
+
+                    b.HasIndex("ClassYearId", "Status");
+
+                    b.HasIndex("StudentId", "FromDate");
+
+                    b.ToTable("LeaveRequest", t =>
+                        {
+                            t.HasCheckConstraint("CK_LeaveRequest_Dates", "\"ToDate\" >= \"FromDate\"");
+
+                            t.HasCheckConstraint("CK_LeaveRequest_Status", "\"Status\" IN ('Chờ duyệt', 'Đã duyệt', 'Từ chối', 'Đã hủy')");
+                        });
+                });
+
             modelBuilder.Entity("School_Management.API.Models.Domain.Lesson", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1682,6 +1752,39 @@ namespace School_Management.API.Migrations
                         .IsRequired();
 
                     b.Navigation("Fee");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("School_Management.API.Models.Domain.LeaveRequest", b =>
+                {
+                    b.HasOne("School_Management.API.Models.Domain.ClassYear", "ClassYear")
+                        .WithMany()
+                        .HasForeignKey("ClassYearId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("School_Management.API.Models.Domain.Parent", "Parent")
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("School_Management.API.Models.Domain.Teacher", "ReviewedByTeacher")
+                        .WithMany()
+                        .HasForeignKey("ReviewedByTeacherId");
+
+                    b.HasOne("School_Management.API.Models.Domain.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ClassYear");
+
+                    b.Navigation("Parent");
+
+                    b.Navigation("ReviewedByTeacher");
 
                     b.Navigation("Student");
                 });
