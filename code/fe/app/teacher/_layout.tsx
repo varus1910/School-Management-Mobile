@@ -80,6 +80,7 @@ export default function TeacherLayout() {
       <Stack.Screen name="attendance/[classYearId]" options={{ title: "Chi tiết điểm danh" }} />
       <Stack.Screen name="chat/index" options={{ animation: "none", title: "Tin nhắn" }} />
       <Stack.Screen name="ai-chat" options={{ title: "Trợ lý AI" }} />
+      <Stack.Screen name="leave-requests" options={{ title: "Đơn xin nghỉ phép" }} />
     </Stack>
     </RoleTabsFrame>
   );

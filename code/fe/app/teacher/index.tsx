@@ -36,6 +36,7 @@ const SHORTCUTS: ShortcutItem[] = [
   { icon: "people", label: "Đồng nghiệp", route: "/teacher/community/teachers", color: "#6366F1", bg: "bg-indigo-50" },
   { icon: "sparkles", label: "AI Chat", route: "/teacher/ai-chat", color: "#8B5CF6", bg: "bg-violet-50" },
   { icon: "chatbubbles", label: "Tin nhắn", route: "/teacher/chat", color: "#06B6D4", bg: "bg-cyan-50" },
+  { icon: "mail", label: "Đơn nghỉ phép", route: "/teacher/leave-requests", color: "#EC4899", bg: "bg-pink-50" },
 ];
 
 export default function TeacherDashboard() {
