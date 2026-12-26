@@ -20,5 +20,7 @@ namespace School_Management.API.Models.DTO
 
         // Ảnh giấy khám bệnh hoặc giấy tờ liên quan (không bắt buộc)
         public IFormFile? Image { get; set; }
+        // Mã file app đã tải thẳng lên Cloudinary (thay cho việc gửi file qua server)
+        public string? UploadedPublicId { get; set; }
     }
 }
