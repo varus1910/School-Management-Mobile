@@ -1,6 +1,6 @@
 import { LogOut, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../store/auth";
 import { useConfig } from "../store/config";
@@ -32,10 +32,10 @@ export default function Layout() {
   }
 
   return (
-    <div className="min-h-screen lg:pl-64">
+    <div className="min-h-screen lg:pl-64 print:pl-0">
       {open && <div className="fixed inset-0 z-20 bg-slate-900/40 lg:hidden" onClick={() => setOpen(false)} />}
       <aside
-        className={`fixed inset-y-0 left-0 z-30 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}
+        className={`print:hidden fixed inset-y-0 left-0 z-30 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}
       >
         <div className="flex h-16 items-center gap-2.5 px-5">
           <img src="/logo.png" alt="" className="h-9 w-9 object-contain" />
@@ -74,7 +74,7 @@ export default function Layout() {
         </button>
       </aside>
 
-      <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-8">
+      <header className="print:hidden sticky top-0 z-10 flex h-16 items-center gap-4 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-8">
         <button className="text-slate-600 lg:hidden" onClick={() => setOpen(true)} aria-label="Mở menu">
           <Menu size={22} />
         </button>
@@ -87,7 +87,9 @@ export default function Layout() {
             <p className="text-sm font-semibold text-slate-800">{user.fullName}</p>
             <p className="text-xs text-slate-400">{roleName[user.role]}</p>
           </div>
-          <Avatar name={user.fullName} url={user.avatarUrl} />
+          <Link to={`/${user.role}/profile`} aria-label="Hồ sơ cá nhân">
+            <Avatar name={user.fullName} url={user.avatarUrl} />
+          </Link>
         </div>
       </header>
 
