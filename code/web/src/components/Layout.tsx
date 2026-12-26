@@ -1,9 +1,11 @@
 import { LogOut, Menu, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { api } from "../lib/api";
+import { useLiveConversations, useLiveNotification } from "../lib/firebase";
 import { useAuth } from "../store/auth";
 import { useConfig } from "../store/config";
+import { toast } from "./kit";
 import { navigation, roleName } from "./nav";
 import TermSettings from "./TermSettings";
 import { Avatar, Loading } from "./ui";
@@ -13,6 +15,18 @@ export default function Layout() {
   const { loaded, load } = useConfig();
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
+
+  // Báo tin nhắn và thông báo mới, đếm số tin chưa đọc trên menu
+  const { live } = useLiveConversations();
+  const unread = live.reduce((sum, c) => sum + c.unread, 0);
+  const since = useRef(Date.now());
+  useEffect(() => {
+    const fresh = live.filter((c) => c.lastMessageAt > since.current && c.lastMessage?.senderId !== user.id);
+    if (fresh.length === 0) return;
+    since.current = Math.max(...fresh.map((c) => c.lastMessageAt));
+    if (!pathname.endsWith("/chat")) fresh.forEach((c) => toast(`Tin nhắn mới từ ${c.lastMessage?.senderName ?? "một người"}`));
+  }, [live]);
+  useLiveNotification((title) => toast(`Thông báo mới: ${title}`));
 
   useEffect(() => {
     load();
@@ -64,6 +78,7 @@ export default function Layout() {
                 >
                   <Icon size={18} />
                   {label}
+                  {path === "chat" && unread > 0 && <span className="ml-auto rounded-full bg-rose-500 px-2 py-0.5 text-xs font-bold text-white">{unread}</span>}
                 </NavLink>
               ))}
             </div>
