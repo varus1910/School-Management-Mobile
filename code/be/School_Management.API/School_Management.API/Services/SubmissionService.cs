@@ -8,9 +8,46 @@ namespace School_Management.API.Services
     {
         private readonly ISubmissionRepository submissionRepository;
 
-        public SubmissionService(ISubmissionRepository submissionRepository)
+        private readonly IUploadService uploadService;
+
+        public SubmissionService(ISubmissionRepository submissionRepository, IUploadService uploadService)
         {
             this.submissionRepository = submissionRepository;
+            this.uploadService = uploadService;
+        }
+
+        public UploadSignatureResponse CreateUploadSignature(string fileName, Guid userId)
+        {
+            return uploadService.CreateSubmissionSignature(userId, fileName);
+        }
+
+        public async Task<SubmissionResponse> CreateSubmissionFromUpload(SubmissionUploadedRequest request, Guid userId)
+        {
+            await EnsureFileNotUsed(request.PublicId);
+            var file = await uploadService.GetSubmissionFile(userId, request.PublicId);
+
+            var (result, message) = await submissionRepository.CreateSubmissionFromUpload(request.AssignmentId, request.FileTitle, file, userId);
+            return message switch
+            {
+                "NOT_FOUND_STUDENT" => throw new NotFoundException("Bạn không phải là học sinh"),
+                "NOT_FOUND_ASSIGNMENT" => throw new NotFoundException("Không thể nộp bài cho bài tập này"),
+                "TOO_FAST_REQUEST" => throw new ConflictException("Bạn đã nộp bài rồi"),
+                "SUCCESS" => result!,
+                _ => throw new Exception("Lỗi không xác định")
+            };
+        }
+
+        public async Task DiscardUploadedFile(string publicId, Guid userId)
+        {
+            // Không cho xóa file đang thuộc về một bài đã nộp
+            await EnsureFileNotUsed(publicId);
+            await uploadService.DeleteSubmissionFile(userId, publicId);
+        }
+
+        private async Task EnsureFileNotUsed(string publicId)
+        {
+            if (await submissionRepository.IsSubmissionFileUsed(publicId))
+                throw new ConflictException("File này đã được dùng cho một bài nộp");
         }
         public async Task<SubmissionResponse> CreateSubmission(SubmissionRequest request, Guid userId)
         {

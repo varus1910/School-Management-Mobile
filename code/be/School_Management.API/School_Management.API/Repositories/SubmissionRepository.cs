@@ -62,13 +62,41 @@ namespace School_Management.API.Repositories
                 publicId = uploadResult.PublicId ?? "";
             }
             if (string.IsNullOrWhiteSpace(request.FileTitle)) throw new BadRequestException("Tên file không được phép bỏ trống");
+            return await SaveSubmission(student, assignment, request.FileTitle.Trim(), fileUrl, publicId, timeSubmit, status);
+        }
+
+        // Nộp bài bằng file app đã tải thẳng lên Cloudinary (URL do server tra lại)
+        public async Task<(SubmissionResponse? data, string? message)> CreateSubmissionFromUpload(Guid assignmentId, string fileTitle, UploadedFileInfo file, Guid userId)
+        {
+            var student = await context.Student.Include(x => x.User).FirstOrDefaultAsync(x => x.UserId == userId);
+            if (student == null) return (null, "NOT_FOUND_STUDENT");
+
+            var timeSubmit = DateTimeOffset.UtcNow;
+            var assignment = await context.Assignment.Include(x => x.TeacherSubject).ThenInclude(x => x.Teacher).FirstOrDefaultAsync(x => x.Id == assignmentId);
+            if (assignment == null) return (null, "NOT_FOUND_ASSIGNMENT");
+
+            var status = (timeSubmit <= assignment.FinishTime.ToUniversalTime().AddSeconds(10)) ? "Đã nộp" : "Nộp trễ";
+
+            var isSubmitted = await context.Submission.AnyAsync(s => s.AssignmentId == assignmentId && s.StudentId == student.Id);
+            if (isSubmitted) return (null, "TOO_FAST_REQUEST");
+
+            return await SaveSubmission(student, assignment, fileTitle.Trim(), file.Url, file.PublicId, timeSubmit, status);
+        }
+
+        public async Task<bool> IsSubmissionFileUsed(string publicId)
+        {
+            return await context.Submission.IgnoreQueryFilters().AsNoTracking().AnyAsync(x => x.PublicId == publicId);
+        }
+
+        private async Task<(SubmissionResponse? data, string? message)> SaveSubmission(Student student, Assignment assignment, string fileTitle, string fileUrl, string publicId, DateTimeOffset timeSubmit, string status)
+        {
             var submission = new Submission
             {
                 Id = Guid.NewGuid(),
                 Score = null,
                 FileUrl = fileUrl,
-                FileTitle = request.FileTitle.Trim(),
-                AssignmentId = request.AssignmentId,
+                FileTitle = fileTitle,
+                AssignmentId = assignment.Id,
                 TimeSubmit = timeSubmit,
                 StudentId = student.Id,
                 PublicId = publicId,
