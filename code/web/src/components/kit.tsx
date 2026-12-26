@@ -1,0 +1,497 @@
+import { CheckCircle2, ChevronLeft, ChevronRight, Loader2, type LucideIcon, Search, X, XCircle } from "lucide-react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { create } from "zustand";
+import { Card, Empty, ErrorBox, Loading } from "./ui";
+import { useLoad } from "../lib/useLoad";
+
+// ─── Thông báo nhanh và hộp xác nhận ────────────────────────────────────────
+interface Toast {
+  id: number;
+  ok: boolean;
+  text: string;
+}
+interface Ask {
+  title: string;
+  text: string;
+  danger?: boolean;
+  resolve: (yes: boolean) => void;
+}
+
+const useOverlay = create<{ toasts: Toast[]; ask: Ask | null }>(() => ({ toasts: [], ask: null }));
+
+export function toast(text: string, ok = true) {
+  const id = Date.now() + Math.random();
+  useOverlay.setState((s) => ({ toasts: [...s.toasts, { id, ok, text }] }));
+  setTimeout(() => useOverlay.setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 4000);
+}
+
+export function confirm(title: string, text: string, danger = true) {
+  return new Promise<boolean>((resolve) => useOverlay.setState({ ask: { title, text, danger, resolve } }));
+}
+
+/** Chạy một thao tác ghi: báo thành công/thất bại, trả true nếu xong */
+export async function run(action: () => Promise<unknown>, done: string) {
+  try {
+    await action();
+    toast(done);
+    return true;
+  } catch (e) {
+    toast((e as Error).message, false);
+    return false;
+  }
+}
+
+export function Overlays() {
+  const { toasts, ask } = useOverlay();
+  const answer = (yes: boolean) => {
+    ask?.resolve(yes);
+    useOverlay.setState({ ask: null });
+  };
+  return (
+    <>
+      {ask && (
+        <Modal title={ask.title} onClose={() => answer(false)} top>
+          <p className="text-sm whitespace-pre-line text-slate-600">{ask.text}</p>
+          <div className="mt-6 flex justify-end gap-3">
+            <Button variant="soft" onClick={() => answer(false)}>
+              Huỷ
+            </Button>
+            <Button variant={ask.danger ? "danger" : "primary"} onClick={() => answer(true)}>
+              Đồng ý
+            </Button>
+          </div>
+        </Modal>
+      )}
+      <div className="fixed right-4 bottom-4 z-[70] space-y-2" aria-live="polite">
+        {toasts.map((t) => (
+          <div key={t.id} className="flex max-w-sm items-start gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm shadow-xl">
+            {t.ok ? <CheckCircle2 size={18} className="shrink-0 text-emerald-600" /> : <XCircle size={18} className="shrink-0 text-rose-600" />}
+            <span className="whitespace-pre-line">{t.text}</span>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+// ─── Nút, nhãn, hộp thoại ───────────────────────────────────────────────────
+const variants = {
+  primary: "bg-brand-600 text-white shadow-sm hover:bg-brand-700",
+  soft: "bg-slate-100 text-slate-700 hover:bg-slate-200",
+  danger: "bg-rose-600 text-white hover:bg-rose-700",
+  success: "bg-emerald-600 text-white hover:bg-emerald-700",
+  ghost: "text-brand-600 hover:bg-brand-50",
+};
+
+export function Button({ variant = "primary", icon: Icon, busy, children, className = "", ...rest }: {
+  variant?: keyof typeof variants;
+  icon?: LucideIcon;
+  busy?: boolean;
+} & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type="button"
+      {...rest}
+      disabled={busy || rest.disabled}
+      className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
+    >
+      {busy ? <Loader2 size={16} className="animate-spin" /> : Icon && <Icon size={16} />}
+      {children}
+    </button>
+  );
+}
+
+export function IconButton({ icon: Icon, label, onClick, danger }: { icon: LucideIcon; label: string; onClick: () => void; danger?: boolean }) {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      className={`rounded-lg p-2 transition ${danger ? "text-rose-500 hover:bg-rose-50" : "text-slate-500 hover:bg-brand-50 hover:text-brand-600"}`}
+    >
+      <Icon size={17} />
+    </button>
+  );
+}
+
+const badgeTones = {
+  green: "bg-emerald-50 text-emerald-700",
+  red: "bg-rose-50 text-rose-700",
+  amber: "bg-amber-50 text-amber-700",
+  blue: "bg-brand-50 text-brand-700",
+  gray: "bg-slate-100 text-slate-600",
+};
+
+export function Badge({ tone = "gray", children }: { tone?: keyof typeof badgeTones; children: ReactNode }) {
+  return <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${badgeTones[tone]}`}>{children}</span>;
+}
+
+/** Màu nhãn theo trạng thái tiếng Việt mà backend trả về */
+export function statusTone(status?: string | null): keyof typeof badgeTones {
+  const s = (status ?? "").toLowerCase();
+  if (["đã đóng", "đã duyệt", "đã chấm", "có mặt", "approved", "paid", "success"].includes(s)) return "green";
+  if (["chưa đóng", "từ chối", "vắng mặt", "rejected", "failed"].includes(s)) return "red";
+  if (["chờ duyệt", "đi trễ", "pending"].includes(s)) return "amber";
+  if (["đã nộp"].includes(s)) return "blue";
+  return "gray";
+}
+
+export function Modal({ title, onClose, children, wide, top }: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  wide?: boolean;
+  top?: boolean;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className={`fixed inset-0 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-sm sm:items-center ${top ? "z-[60]" : "z-50"}`}>
+      <div role="dialog" aria-modal="true" aria-label={title} className={`my-auto w-full rounded-2xl bg-white shadow-2xl ${wide ? "max-w-4xl" : "max-w-lg"}`}>
+        <header className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+          <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+          <button onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100" aria-label="Đóng">
+            <X size={20} />
+          </button>
+        </header>
+        <div className="p-6">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Form ───────────────────────────────────────────────────────────────────
+export interface Option {
+  value: string;
+  label: string;
+}
+export interface Field {
+  name: string;
+  label: string;
+  type?: "text" | "email" | "password" | "number" | "date" | "time" | "datetime-local" | "textarea" | "select" | "multiselect" | "checkbox" | "file";
+  options?: Option[];
+  optional?: boolean;
+  half?: boolean;
+  accept?: string;
+  placeholder?: string;
+  /** Chỉ hiện khi điều kiện đúng */
+  show?: (values: Values) => boolean;
+}
+export type Values = Record<string, any>;
+
+export const inputClass =
+  "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100";
+
+export function Select({ value, onChange, options, placeholder, className = "" }: {
+  value: string | number;
+  onChange: (value: string) => void;
+  options: Option[];
+  placeholder?: string;
+  className?: string;
+}) {
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} className={`${inputClass} ${className}`} aria-label={placeholder}>
+      {placeholder !== undefined && <option value="">{placeholder}</option>}
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export function FormModal({ title, fields, initial = {}, submitLabel = "Lưu", onSubmit, onClose }: {
+  title: string;
+  fields: Field[];
+  initial?: Values;
+  submitLabel?: string;
+  /** Ném lỗi để giữ form mở và hiện lỗi */
+  onSubmit: (values: Values) => Promise<unknown>;
+  onClose: () => void;
+}) {
+  const [values, setValues] = useState<Values>(initial);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const set = (name: string, value: unknown) => setValues((v) => ({ ...v, [name]: value }));
+  const visible = fields.filter((f) => !f.show || f.show(values));
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const missing = visible.find((f) => f.type === "multiselect" && !f.optional && !values[f.name]?.length);
+    if (missing) return setError(`Vui lòng chọn ${missing.label.toLowerCase()}`);
+    setBusy(true);
+    setError(undefined);
+    try {
+      await onSubmit(values);
+      toast("Đã lưu thành công");
+      onClose();
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal title={title} onClose={onClose}>
+      <form onSubmit={submit} className="grid grid-cols-2 gap-4">
+        {visible.map((f) => {
+          const common = { id: f.name, required: !f.optional, className: inputClass, placeholder: f.placeholder };
+          return (
+            <div key={f.name} className={f.half ? "col-span-2 sm:col-span-1" : "col-span-2"}>
+              {f.type !== "checkbox" && (
+                <label htmlFor={f.name} className="mb-1.5 block text-sm font-medium text-slate-700">
+                  {f.label}
+                  {!f.optional && <span className="text-rose-500"> *</span>}
+                </label>
+              )}
+              {f.type === "textarea" ? (
+                <textarea {...common} rows={3} value={values[f.name] ?? ""} onChange={(e) => set(f.name, e.target.value)} />
+              ) : f.type === "select" ? (
+                <select {...common} value={values[f.name] ?? ""} onChange={(e) => set(f.name, e.target.value)}>
+                  <option value="">-- Chọn --</option>
+                  {f.options?.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              ) : f.type === "multiselect" ? (
+                <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto rounded-xl border border-slate-200 p-3">
+                  {f.options?.map((o) => {
+                    const list: string[] = values[f.name] ?? [];
+                    const on = list.includes(o.value);
+                    return (
+                      <button
+                        type="button"
+                        key={o.value}
+                        aria-pressed={on}
+                        onClick={() => set(f.name, on ? list.filter((v) => v !== o.value) : [...list, o.value])}
+                        className={`rounded-full border px-3 py-1 text-xs font-medium ${on ? "border-brand-600 bg-brand-600 text-white" : "border-slate-200 text-slate-600"}`}
+                      >
+                        {o.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : f.type === "checkbox" ? (
+                <label className="flex items-center gap-2.5 text-sm font-medium text-slate-700">
+                  <input type="checkbox" className="h-4 w-4 accent-brand-600" checked={!!values[f.name]} onChange={(e) => set(f.name, e.target.checked)} />
+                  {f.label}
+                </label>
+              ) : f.type === "file" ? (
+                <input {...common} type="file" accept={f.accept} onChange={(e) => set(f.name, e.target.files?.[0])} />
+              ) : (
+                <input {...common} type={f.type ?? "text"} value={values[f.name] ?? ""} onChange={(e) => set(f.name, e.target.value)} />
+              )}
+            </div>
+          );
+        })}
+        {error && (
+          <div className="col-span-2">
+            <ErrorBox message={error} />
+          </div>
+        )}
+        <div className="col-span-2 flex justify-end gap-3 pt-2">
+          <Button variant="soft" onClick={onClose}>
+            Huỷ
+          </Button>
+          <Button type="submit" busy={busy}>
+            {submitLabel}
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+// ─── Đầu trang, bảng, phân trang ────────────────────────────────────────────
+const heroThemes = {
+  blue: "from-blue-600 to-blue-800",
+  violet: "from-violet-600 to-indigo-800",
+  teal: "from-teal-500 to-emerald-700",
+  orange: "from-orange-500 to-rose-600",
+  rose: "from-rose-500 to-pink-700",
+  sky: "from-sky-500 to-blue-700",
+};
+export type Theme = keyof typeof heroThemes;
+
+export function Hero({ title, subtitle, icon: Icon, theme = "blue", actions }: {
+  title: string;
+  subtitle?: ReactNode;
+  icon: LucideIcon;
+  theme?: Theme;
+  actions?: ReactNode;
+}) {
+  return (
+    <header className={`relative overflow-hidden rounded-3xl bg-gradient-to-br p-6 text-white shadow-lg sm:p-7 ${heroThemes[theme]}`}>
+      <Icon size={150} className="pointer-events-none absolute -right-6 -bottom-10 opacity-15" />
+      <div className="relative flex flex-wrap items-center gap-4">
+        <span className="rounded-2xl bg-white/20 p-3">
+          <Icon size={28} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-xl font-bold sm:text-2xl">{title}</h2>
+          {subtitle && <p className="mt-0.5 text-sm text-white/85">{subtitle}</p>}
+        </div>
+        <div className="flex flex-wrap gap-2 [&>button]:bg-white [&>button]:text-slate-900 [&>button:hover]:bg-white/90">{actions}</div>
+      </div>
+    </header>
+  );
+}
+
+export function SearchBox({ value, onChange, placeholder = "Tìm kiếm..." }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
+  const [text, setText] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => text !== value && onChange(text), 350);
+    return () => clearTimeout(timer);
+  }, [text]);
+  return (
+    <div className="relative min-w-48 flex-1">
+      <Search size={17} className="absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400" />
+      <input value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} aria-label={placeholder} className={`${inputClass} pl-10`} />
+    </div>
+  );
+}
+
+export interface Column<T> {
+  label: string;
+  render: (row: T) => ReactNode;
+  className?: string;
+}
+
+export function Table<T>({ columns, rows, rowKey, actions, onRowClick, empty = "Chưa có dữ liệu" }: {
+  columns: Column<T>[];
+  rows: T[];
+  rowKey: (row: T) => string;
+  actions?: (row: T) => ReactNode;
+  onRowClick?: (row: T) => void;
+  empty?: string;
+}) {
+  if (rows.length === 0) return <Empty text={empty} />;
+  return (
+    <div className="-mx-5 overflow-x-auto">
+      <table className="w-full min-w-[560px] text-left text-sm">
+        <thead>
+          <tr className="border-b border-slate-100 text-xs tracking-wide text-slate-400 uppercase">
+            {columns.map((c) => (
+              <th key={c.label} className={`px-5 py-3 font-semibold ${c.className ?? ""}`}>
+                {c.label}
+              </th>
+            ))}
+            {actions && <th className="px-5 py-3 text-right font-semibold">Thao tác</th>}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">
+          {rows.map((row) => (
+            <tr key={rowKey(row)} onClick={onRowClick && (() => onRowClick(row))} className={`transition hover:bg-brand-50/40 ${onRowClick ? "cursor-pointer" : ""}`}>
+              {columns.map((c) => (
+                <td key={c.label} className={`px-5 py-3 align-middle ${c.className ?? ""}`}>
+                  {c.render(row)}
+                </td>
+              ))}
+              {actions && (
+                <td className="px-5 py-2 text-right">
+                  <div className="flex justify-end gap-1">{actions(row)}</div>
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function Pager({ page, total, pageSize, onChange }: { page: number; total: number; pageSize: number; onChange: (page: number) => void }) {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  return (
+    <div className="mt-4 flex items-center justify-between gap-3 text-sm text-slate-500">
+      <span>{total} kết quả</span>
+      <div className="flex items-center gap-2">
+        <Button variant="soft" icon={ChevronLeft} disabled={page <= 1} onClick={() => onChange(page - 1)} aria-label="Trang trước" />
+        <span>
+          {page} / {pages}
+        </span>
+        <Button variant="soft" icon={ChevronRight} disabled={page >= pages} onClick={() => onChange(page + 1)} aria-label="Trang sau" />
+      </div>
+    </div>
+  );
+}
+
+/** Tải dữ liệu rồi mới vẽ; lỗi thì cho thử lại */
+export function Loader<T>({ load, deps, children }: { load: () => Promise<T>; deps: unknown[]; children: (data: T, reload: () => void) => ReactNode }) {
+  const { data, error, loading, reload } = useLoad(load, deps);
+  if (error) return <ErrorBox message={error} onRetry={reload} />;
+  // giữ dữ liệu cũ trên màn hình khi tải lại cho đỡ nháy
+  if (data === undefined) return loading ? <Loading /> : null;
+  return <div className={loading ? "opacity-60 transition-opacity" : ""}>{children(data, reload)}</div>;
+}
+
+export const PAGE_SIZE = 10;
+
+/** Danh sách phân trang ở server, kèm ô tìm kiếm và bộ lọc */
+export function ListCard<T>({ load, deps = [], columns, rowKey, actions, onRowClick, search, filters, empty }: {
+  load: (q: { page: number; search: string }) => Promise<{ items: T[]; totalCount: number }>;
+  deps?: unknown[];
+  columns: Column<T>[];
+  rowKey: (row: T) => string;
+  actions?: (row: T, reload: () => void) => ReactNode;
+  onRowClick?: (row: T) => void;
+  search?: string;
+  filters?: ReactNode;
+  empty?: string;
+}) {
+  const [query, setQuery] = useState({ page: 1, search: "" });
+  const filterKey = JSON.stringify(deps);
+  useEffect(() => setQuery((q) => ({ ...q, page: 1 })), [filterKey]);
+
+  return (
+    <Card>
+      {(search || filters) && (
+        <div className="mb-4 flex flex-wrap gap-3">
+          {search && <SearchBox value={query.search} placeholder={search} onChange={(text) => setQuery({ page: 1, search: text })} />}
+          {filters}
+        </div>
+      )}
+      <Loader<{ items: T[]; totalCount: number }> load={() => load(query)} deps={[query.page, query.search, filterKey]}>
+        {(data, reload) => (
+          <>
+            <Table<T> columns={columns} rows={data.items as T[]} rowKey={rowKey} actions={actions && ((row) => actions(row, reload))} onRowClick={onRowClick} empty={empty} />
+            <Pager page={query.page} total={data.totalCount} pageSize={PAGE_SIZE} onChange={(page) => setQuery((q) => ({ ...q, page }))} />
+          </>
+        )}
+      </Loader>
+    </Card>
+  );
+}
+
+/** Phân trang tại trình duyệt cho API trả về cả danh sách */
+export function pageOf<T>(items: T[], page: number) {
+  return { items: items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), totalCount: items.length };
+}
+
+export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; onChange: (v: T) => void; tabs: { value: T; label: string }[] }) {
+  return (
+    <div className="flex flex-wrap gap-2" role="tablist">
+      {tabs.map((t) => (
+        <button
+          key={t.value}
+          role="tab"
+          aria-selected={value === t.value}
+          onClick={() => onChange(t.value)}
+          className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${value === t.value ? "bg-brand-600 text-white shadow" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
