@@ -22,6 +22,8 @@ import { useSelectedChild } from "../../store/parentStore";
 import ChildSwitcher from "../../components/parent/ChildSwitcher";
 import { getErrorMessage } from "../../utils/error";
 import { toDateString } from "../../utils/leaveRequest";
+import { uploadBlockMessage, useDirectUpload } from "../../hooks/useDirectUpload";
+import UploadProgress from "../../components/UploadProgress";
 
 const MAX_BACKDATE_DAYS = 7;
 
@@ -39,6 +41,7 @@ export default function ParentLeaveRequestCreateScreen() {
   const [reason, setReason] = useState("");
   const [image, setImage] = useState<{ uri: string; type: string; name: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const imageUpload = useDirectUpload("leave");
 
   const handleFromChange = (date: Date) => {
     setFromDate(date);
@@ -53,6 +56,11 @@ export default function ParentLeaveRequestCreateScreen() {
     });
     if (!result.canceled) {
       const asset = result.assets[0];
+      imageUpload.start({
+        uri: asset.uri,
+        name: asset.fileName || "giay-to.jpg",
+        mimeType: asset.mimeType || "image/jpeg",
+      });
       setImage({
         uri: asset.uri,
         type: asset.mimeType || "image/jpeg",
@@ -71,6 +79,12 @@ export default function ParentLeaveRequestCreateScreen() {
       return;
     }
 
+    const blocked = uploadBlockMessage(imageUpload.status);
+    if (blocked) {
+      Alert.alert("Chưa sẵn sàng", blocked);
+      return;
+    }
+
     try {
       setSubmitting(true);
       await leaveRequestService.createLeaveRequest({
@@ -78,8 +92,9 @@ export default function ParentLeaveRequestCreateScreen() {
         fromDate: toDateString(fromDate),
         toDate: toDateString(toDate),
         reason,
-        image,
+        uploadedPublicId: imageUpload.publicId ?? undefined,
       });
+      imageUpload.consume();
       Alert.alert("Đã gửi đơn", "Giáo viên chủ nhiệm sẽ xem và phản hồi cho bạn.", [
         { text: "OK", onPress: () => router.back() },
       ]);
@@ -156,7 +171,10 @@ export default function ParentLeaveRequestCreateScreen() {
             <View>
               <Image source={{ uri: image.uri }} className="w-full h-48 rounded-2xl bg-gray-100" resizeMode="cover" />
               <TouchableOpacity
-                onPress={() => setImage(null)}
+                onPress={() => {
+                  setImage(null);
+                  imageUpload.reset();
+                }}
                 className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/60 items-center justify-center"
               >
                 <Ionicons name="close" size={20} color="white" />
@@ -173,6 +191,8 @@ export default function ParentLeaveRequestCreateScreen() {
               </Text>
             </TouchableOpacity>
           )}
+
+          <UploadProgress upload={imageUpload} />
 
           <View className="bg-blue-50 rounded-2xl p-4 mt-6 flex-row">
             <Ionicons name="information-circle-outline" size={18} color="#136ADA" />

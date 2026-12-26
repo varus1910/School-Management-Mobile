@@ -16,8 +16,11 @@ namespace School_Management.API.Services
         private readonly Cloudinary cloudinary;
         private readonly ILogger<LeaveRequestService> logger;
 
-        public LeaveRequestService(ILeaveRequestRepository leaveRequestRepository, INotificationService notificationService, Cloudinary cloudinary, ILogger<LeaveRequestService> logger)
+        private readonly IUploadService uploadService;
+
+        public LeaveRequestService(ILeaveRequestRepository leaveRequestRepository, INotificationService notificationService, Cloudinary cloudinary, ILogger<LeaveRequestService> logger, IUploadService uploadService)
         {
+            this.uploadService = uploadService;
             this.leaveRequestRepository = leaveRequestRepository;
             this.notificationService = notificationService;
             this.cloudinary = cloudinary;
@@ -52,6 +55,13 @@ namespace School_Management.API.Services
 
                 imageUrl = uploadResult.SecureUrl.ToString();
                 imagePublicId = uploadResult.PublicId;
+            }
+
+            if (!string.IsNullOrEmpty(request.UploadedPublicId))
+            {
+                var uploaded = await uploadService.TakeFile(UploadPurpose.Leave, parentUserId, request.UploadedPublicId);
+                imageUrl = uploaded.Url;
+                imagePublicId = uploaded.PublicId;
             }
 
             var (result, message) = await leaveRequestRepository.CreateLeaveRequest(parentUserId, request, imageUrl, imagePublicId);

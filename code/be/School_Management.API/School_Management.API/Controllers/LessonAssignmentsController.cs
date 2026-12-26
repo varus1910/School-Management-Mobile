@@ -25,7 +25,12 @@ namespace School_Management.API.Controllers
         [Consumes("multipart/form-data")]
         public async Task<IActionResult> CreateLessonAssignment([FromForm] LessonAssignmentRequest request)
         {
-            var result = await lessonAssignmentService.CreateLessonAssignment(request);
+            if (!Guid.TryParse(User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier), out var userId)) return Unauthorized(new
+            {
+                success = false,
+                message = "Phiên đăng nhập không hợp lệ hoặc đã hết hạn"
+            });
+            var result = await lessonAssignmentService.CreateLessonAssignment(request, userId);
             return StatusCode(201, new
             {
                 success = true,

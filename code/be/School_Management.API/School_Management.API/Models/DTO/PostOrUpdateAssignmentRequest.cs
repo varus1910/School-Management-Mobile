@@ -7,6 +7,8 @@ namespace School_Management.API.Models.DTO
         [Required(ErrorMessage = "Tiêu đề bài tập là bắt buộc")]
         public string? Title { get; set; }
         public IFormFile? File { get; set; }
+        // Mã file app đã tải thẳng lên Cloudinary (thay cho việc gửi file qua server)
+        public string? UploadedPublicId { get; set; }
         public string? FileTitle { get; set; }
         [Required(ErrorMessage = "Thời gian bắt đầu là bắt buộc")]
         public DateTimeOffset StartTime { get; set; }

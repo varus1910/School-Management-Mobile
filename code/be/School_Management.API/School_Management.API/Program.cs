@@ -134,6 +134,8 @@ builder.Services.AddScoped<IAssignmentService, AssignmentService>();
 builder.Services.AddScoped<IAssignmentRepository, AssignmentRepository>();
 builder.Services.AddScoped<ISubmissionRepository, SubmissionRepository>();
 builder.Services.AddScoped<ISubmissionService, SubmissionService>();
+builder.Services.AddScoped<IUploadRepository, UploadRepository>();
+builder.Services.AddScoped<IUploadService, UploadService>();
 builder.Services.AddScoped<IResultService, ResultService>();
 builder.Services.AddScoped<IResultRepository, ResultRepository>();
 builder.Services.AddScoped<IExamScheduleService, ExamScheduleService>();
@@ -262,7 +264,7 @@ builder.Services.AddScoped(sp =>
 {
     var kernelBuilder = Kernel.CreateBuilder();
 
-    var httpClient = new HttpClient { BaseAddress = new Uri("https://generativelanguage.googleapis.com/") };
+    var httpClient = new HttpClient(new GeminiRequestCompatibilityHandler()) { BaseAddress = new Uri("https://generativelanguage.googleapis.com/") };
 
     kernelBuilder.AddGoogleAIGeminiChatCompletion(
         modelId: "gemini-2.5-flash", 

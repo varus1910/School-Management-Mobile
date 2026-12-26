@@ -127,7 +127,7 @@ namespace School_Management.API.Repositories
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Lỗi rồi: {ex.InnerException?.Message}");
+                Console.WriteLine($"Lỗi rồi: {ex}");
                 return new AIChatResponse { AIResponse = "Hiện hệ thống đang gặp một chút sự cố, bạn vui lòng chờ một chút hoặc thử lại sau nhé." };
             }
             

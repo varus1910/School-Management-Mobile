@@ -156,7 +156,7 @@ export const lessonAssignmentService = {
     payload: CreateLessonAssignmentPayload
   ): Promise<LessonAssignmentResponse> => {
     // If a file is provided, use FormData
-    if (payload.file) {
+    if (payload.file || payload.uploadedPublicId) {
       const formData = new FormData();
       formData.append("Title", payload.title);
       formData.append("Description", payload.description);
@@ -167,12 +167,15 @@ export const lessonAssignmentService = {
         formData.append("fileTitle", payload.fileTitle);
       }
 
-      // In React Native, the file object for FormData needs uri, name, and type
-      formData.append("file", {
-        uri: payload.file.uri,
-        name: payload.file.name,
-        type: payload.file.type || "application/octet-stream",
-      } as any);
+      if (payload.uploadedPublicId) {
+        formData.append("UploadedPublicId", payload.uploadedPublicId);
+      } else if (payload.file) {
+        formData.append("file", {
+          uri: payload.file.uri,
+          name: payload.file.name,
+          type: payload.file.type || "application/octet-stream",
+        } as any);
+      }
 
       const response = await apiClient.post<ApiResponse<LessonAssignmentResponse>>(
         "/lesson-assignments",

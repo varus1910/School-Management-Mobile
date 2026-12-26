@@ -1,6 +1,9 @@
 import { assignmentService } from "@/services/assignment.service";
 import { studentService } from "@/services/student.service";
 import { submissionService } from "@/services/submission.service";
+import { useDirectUpload } from "@/hooks/useDirectUpload";
+import UploadProgress from "@/components/UploadProgress";
+import { getErrorMessage } from "@/utils/error";
 import { AssignmentResponse } from "@/types/assignment";
 import { SubmissionResponse } from "@/types/submission";
 import { Ionicons } from "@expo/vector-icons";
@@ -18,7 +21,6 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-  Platform,
   TouchableWithoutFeedback,
   Linking,
 } from "react-native";
@@ -37,6 +39,9 @@ export default function StudentAssignmentDetailScreen() {
 
   const [fileAsset, setFileAsset] = useState<any>(null);
   const [fileTitle, setFileTitle] = useState("");
+
+  // File được tải lên Cloudinary ngay khi chọn
+  const upload = useDirectUpload("submission");
 
   const fetchData = useCallback(async () => {
     if (!id) return;
@@ -95,6 +100,7 @@ export default function StudentAssignmentDetailScreen() {
 
         setFileAsset(asset);
         setFileTitle(asset.name);
+        upload.start({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType });
       }
     } catch (err) {
       console.log("Error picking document:", err);
@@ -108,27 +114,28 @@ export default function StudentAssignmentDetailScreen() {
       return;
     }
 
+    const publicId = upload.publicId;
+    if (!publicId) {
+      Alert.alert("Chưa sẵn sàng", "Vui lòng chờ file tải lên xong.");
+      return;
+    }
+
     try {
       setSubmitting(true);
+      await submissionService.submitUploaded({
+        assignmentId: id,
+        fileTitle: fileTitle.trim() || fileAsset.name,
+        publicId,
+      });
 
-      const formData = new FormData();
-      formData.append("AssignmentId", id);
-      formData.append("FileTitle", fileTitle || fileAsset.name);
-
-      // On React Native, we need to provide uri, name, and type for the file field
-      formData.append("File", {
-        uri:
-          Platform.OS === "ios"
-            ? fileAsset.uri.replace("file://", "")
-            : fileAsset.uri,
-        name: fileAsset.name,
-        type: fileAsset.mimeType || "application/octet-stream",
-      } as any);
-
-      await submissionService.submitAssignment(formData);
+      upload.consume(); // file đã thuộc về bài nộp
+      setFileAsset(null);
+      setFileTitle("");
 
       Alert.alert("Thành công", "Nộp bài tập thành công!");
       fetchData(); // Refresh to show submission status
+    } catch (error: any) {
+      Alert.alert("Nộp bài thất bại", getErrorMessage(error));
     } finally {
       setSubmitting(false);
     }
@@ -505,6 +512,9 @@ export default function StudentAssignmentDetailScreen() {
                     >
                       {fileTitle}
                     </Text>
+                    <View className="w-56">
+                      <UploadProgress upload={upload} />
+                    </View>
                     <Text
                       className="text-gray-400 text-[10px] mt-1"
                       style={{ fontFamily: "Poppins-Regular" }}
@@ -560,9 +570,9 @@ export default function StudentAssignmentDetailScreen() {
       {!submission && (
         <View className="absolute bottom-0 left-0 right-0 p-6 bg-white/80 border-t border-gray-100">
           <TouchableOpacity
-            className={`w-full py-4 rounded-3xl flex-row items-center justify-center shadow-lg shadow-blue-300 ${submitting ? "bg-blue-300" : "bg-bright-blue"}`}
+            className={`w-full py-4 rounded-3xl flex-row items-center justify-center shadow-lg shadow-blue-300 ${submitting || !upload.publicId ? "bg-blue-300" : "bg-bright-blue"}`}
             onPress={handleSubmit}
-            disabled={submitting}
+            disabled={submitting || !upload.publicId}
           >
             {submitting ? (
               <ActivityIndicator color="white" />
@@ -572,7 +582,7 @@ export default function StudentAssignmentDetailScreen() {
                   className="text-white text-lg mr-2"
                   style={{ fontFamily: "Poppins-Bold" }}
                 >
-                  {isExpired ? "Nộp muộn" : "Nộp bài tập"}
+                  {upload.isUploading ? `Đang tải file... ${upload.progress}%` : isExpired ? "Nộp muộn" : "Nộp bài tập"}
                 </Text>
                 <Ionicons name="arrow-forward" size={20} color="white" />
               </>

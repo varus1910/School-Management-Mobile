@@ -40,6 +40,28 @@ namespace School_Management.API.Controllers
             });
         }
 
+        // ---------- Nộp bài bằng file tải thẳng lên Cloudinary ----------
+
+        [HttpPost]
+        [Route("uploaded")]
+        [ValidateModel]
+        [Authorize(Roles = "Student")]
+        public async Task<IActionResult> CreateSubmissionFromUpload([FromBody] SubmissionUploadedRequest request)
+        {
+            if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Unauthorized(new
+            {
+                success = false,
+                message = "Phiên đăng nhập không hợp lệ hoặc đã hết hạn"
+            });
+            var result = await submissionService.CreateSubmissionFromUpload(request, userId);
+            return StatusCode(201, new
+            {
+                success = true,
+                message = "Nộp bài thành công",
+                data = result
+            });
+        }
+
         [HttpGet]
         [ValidateModel]
         [Authorize(Roles = "Teacher")]
@@ -113,7 +135,12 @@ namespace School_Management.API.Controllers
         [Consumes("multipart/form-data")]
         public async Task<IActionResult> UpdateSubmission([FromForm] SubmissionUpdateRequest request, [FromRoute] Guid submissionId)
         {
-            var result = await submissionService.UpdateSubmission(request, submissionId);
+            if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Unauthorized(new
+            {
+                success = false,
+                message = "Phiên đăng nhập không hợp lệ hoặc đã hết hạn"
+            });
+            var result = await submissionService.UpdateSubmission(request, submissionId, userId);
             return Ok(new
             {
                 success = true,
@@ -126,7 +153,12 @@ namespace School_Management.API.Controllers
         [Authorize(Roles = "Student")]
         public async Task<IActionResult> DeleteSubmission([FromRoute] Guid submissionId)
         {
-            var result = await submissionService.DeleteSubmissionById(submissionId);
+            if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Unauthorized(new
+            {
+                success = false,
+                message = "Phiên đăng nhập không hợp lệ hoặc đã hết hạn"
+            });
+            var result = await submissionService.DeleteSubmissionById(submissionId, userId);
             return Ok(new
             {
                 success = true,

@@ -44,6 +44,10 @@ apiClient.interceptors.request.use(
     if (accessToken && config.headers) {
       config.headers.Authorization = `Bearer ${accessToken}`;
     }
+    // Gửi file lâu hơn request thường, nới thời gian chờ để không báo lỗi khi server vẫn đang xử lý
+    if (typeof FormData !== "undefined" && config.data instanceof FormData) {
+      config.timeout = Math.max(config.timeout ?? 0, 180000);
+    }
     return config;
   },
   (error: AxiosError) => {

@@ -43,6 +43,15 @@ export const submissionService = {
   },
 
   /**
+   * Nộp bài bằng file đã tải lên (chỉ gửi mã file)
+   * POST /api/submissions/uploaded
+   */
+  submitUploaded: async (payload: { assignmentId: string; fileTitle: string; publicId: string }): Promise<any> => {
+    const response = await apiClient.post("/submissions/uploaded", payload);
+    return response.data;
+  },
+
+  /**
    * Students get their own submission for a specific assignment.
    * GET /api/submissions/mySubmission?assignmentId=xxx
    */

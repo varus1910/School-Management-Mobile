@@ -13,9 +13,9 @@ namespace School_Management.API.Services
         {
             this.lessonAssignmentRepository = lessonAssignmentRepository;
         }
-        public async Task<LessonAssignmentResponse> CreateLessonAssignment(LessonAssignmentRequest request)
+        public async Task<LessonAssignmentResponse> CreateLessonAssignment(LessonAssignmentRequest request, Guid userId)
         {
-            var (result, message) = await lessonAssignmentRepository.CreateLessonAssignment(request);
+            var (result, message) = await lessonAssignmentRepository.CreateLessonAssignment(request, userId);
             return message switch
             {
                 "NOT_FOUND_LESSON" => throw new NotFoundException("Không tìm thấy bài học này"),

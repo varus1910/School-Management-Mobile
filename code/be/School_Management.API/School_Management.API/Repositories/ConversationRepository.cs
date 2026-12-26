@@ -20,8 +20,11 @@ namespace School_Management.API.Repositories
         private readonly ILogger<ConversationRepository> logger;
         private readonly Cloudinary cloudinary;
 
-        public ConversationRepository(ApplicationDbContext context, IFirebaseService firebaseService, UserManager<AppUser> userManager, ILogger<ConversationRepository> logger, Cloudinary cloudinary)
+        private readonly IUploadService uploadService;
+
+        public ConversationRepository(ApplicationDbContext context, IFirebaseService firebaseService, UserManager<AppUser> userManager, ILogger<ConversationRepository> logger, Cloudinary cloudinary, IUploadService uploadService)
         {
+            this.uploadService = uploadService;
             this.context = context;
             this.firebaseService = firebaseService;
             this.userManager = userManager;
@@ -137,6 +140,13 @@ namespace School_Management.API.Repositories
             {
                 string? avatarUrl = null;
                 string? publicId = null;
+                if (!string.IsNullOrEmpty(request.UploadedPublicId))
+                {
+                    var uploaded = await uploadService.TakeFile(UploadPurpose.Avatar, creatorId, request.UploadedPublicId);
+                    avatarUrl = uploaded.Url;
+                    publicId = uploaded.PublicId;
+                }
+
                 if (request.Avatar != null)
                 {
                     var maxSize = 2 * 1024 * 1024;
@@ -428,6 +438,15 @@ namespace School_Management.API.Repositories
             string? avatarUrl = conversation.ConversationAvatarUrl;
             string? publicId = conversation.PublicId;
             string? oldPublicId = conversation.PublicId;
+
+            if (!string.IsNullOrEmpty(request.UploadedPublicId))
+            {
+                var uploaded = await uploadService.TakeFile(UploadPurpose.Avatar, senderId, request.UploadedPublicId);
+                avatarUrl = uploaded.Url;
+                publicId = uploaded.PublicId;
+                isChangeAvatar = true;
+                await uploadService.DeleteReplacedImage(oldPublicId);
+            }
 
             if (request.Avatar != null && request.Avatar.Length > 0)
             {

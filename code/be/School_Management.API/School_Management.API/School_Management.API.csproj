@@ -4,6 +4,8 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- C# Dev Kit (VS Code) bật bước này trong terminal, nó cần .NET 10 nên build bằng SDK 8 bị lỗi MSB4062 -->
+    <EnableProjectDataOnBuild>false</EnableProjectDataOnBuild>
   </PropertyGroup>
 
   <ItemGroup>

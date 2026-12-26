@@ -40,6 +40,7 @@ export interface SendMessageRequest {
 }
 
 export interface CreateGroupRequest {
+  uploadedPublicId?: string; // ảnh nhóm đã tải thẳng lên Cloudinary
   groupName: string;
   memberIds: string[];
   avatar?: any;

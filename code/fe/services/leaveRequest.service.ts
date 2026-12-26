@@ -21,8 +21,8 @@ export const leaveRequestService = {
     formData.append("FromDate", payload.fromDate);
     formData.append("ToDate", payload.toDate);
     formData.append("Reason", payload.reason.trim());
-    if (payload.image) {
-      formData.append("Image", payload.image as any);
+    if (payload.uploadedPublicId) {
+      formData.append("UploadedPublicId", payload.uploadedPublicId);
     }
 
     const response = await apiClient.post<ApiResponse<LeaveRequestResponse>>("/leave-requests", formData, {

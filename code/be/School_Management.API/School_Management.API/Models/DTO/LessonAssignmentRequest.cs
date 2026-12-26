@@ -8,6 +8,8 @@ namespace School_Management.API.Models.DTO
         public string Title { get; set; } = string.Empty;
 
         public IFormFile? File { get; set; }
+        // Mã file app đã tải thẳng lên Cloudinary (thay cho việc gửi file qua server)
+        public string? UploadedPublicId { get; set; }
         public string? FileTitle { get; set; }
 
         [Required(ErrorMessage = "Mô tả bài tập là bắt buộc")]

@@ -62,13 +62,36 @@ namespace School_Management.API.Repositories
                 publicId = uploadResult.PublicId ?? "";
             }
             if (string.IsNullOrWhiteSpace(request.FileTitle)) throw new BadRequestException("Tên file không được phép bỏ trống");
+            return await SaveSubmission(student, assignment, request.FileTitle.Trim(), fileUrl, publicId, timeSubmit, status);
+        }
+
+        // Nộp bài bằng file app đã tải thẳng lên Cloudinary (URL do server tra lại)
+        public async Task<(SubmissionResponse? data, string? message)> CreateSubmissionFromUpload(Guid assignmentId, string fileTitle, UploadedFileInfo file, Guid userId)
+        {
+            var student = await context.Student.Include(x => x.User).FirstOrDefaultAsync(x => x.UserId == userId);
+            if (student == null) return (null, "NOT_FOUND_STUDENT");
+
+            var timeSubmit = DateTimeOffset.UtcNow;
+            var assignment = await context.Assignment.Include(x => x.TeacherSubject).ThenInclude(x => x.Teacher).FirstOrDefaultAsync(x => x.Id == assignmentId);
+            if (assignment == null) return (null, "NOT_FOUND_ASSIGNMENT");
+
+            var status = (timeSubmit <= assignment.FinishTime.ToUniversalTime().AddSeconds(10)) ? "Đã nộp" : "Nộp trễ";
+
+            var isSubmitted = await context.Submission.AnyAsync(s => s.AssignmentId == assignmentId && s.StudentId == student.Id);
+            if (isSubmitted) return (null, "TOO_FAST_REQUEST");
+
+            return await SaveSubmission(student, assignment, fileTitle.Trim(), file.Url, file.PublicId, timeSubmit, status);
+        }
+
+        private async Task<(SubmissionResponse? data, string? message)> SaveSubmission(Student student, Assignment assignment, string fileTitle, string fileUrl, string publicId, DateTimeOffset timeSubmit, string status)
+        {
             var submission = new Submission
             {
                 Id = Guid.NewGuid(),
                 Score = null,
                 FileUrl = fileUrl,
-                FileTitle = request.FileTitle.Trim(),
-                AssignmentId = request.AssignmentId,
+                FileTitle = fileTitle,
+                AssignmentId = assignment.Id,
                 TimeSubmit = timeSubmit,
                 StudentId = student.Id,
                 PublicId = publicId,
@@ -109,10 +132,18 @@ namespace School_Management.API.Repositories
             }, "SUCCESS");
         }
 
-        public async Task<(bool result, string message)> DeleteSubmissionById(Guid submissionId)
+        private async Task<bool> IsOwnSubmission(Submission submission, Guid userId)
+        {
+            return await context.Student.AsNoTracking().AnyAsync(x => x.Id == submission.StudentId && x.UserId == userId);
+        }
+
+        public async Task<(bool result, string message)> DeleteSubmissionById(Guid submissionId, Guid userId)
         {
             var submission = await context.Submission.FirstOrDefaultAsync(x => x.Id == submissionId);
             if (submission == null) return (false, "NOT_FOUND_SUBMISSION");
+
+            // Chỉ học sinh nộp bài này mới được xóa
+            if (!await IsOwnSubmission(submission, userId)) return (false, "FORBIDDEN_SUBMISSION");
 
             if (submission.Status == "Đã chấm") return (false, "CAN_NOT_DELETE_SUBMISSION");
             try
@@ -289,13 +320,16 @@ namespace School_Management.API.Repositories
             return (result, "SUCCESS");
         }
 
-        public async Task<(SubmissionResponse? data, string message)> UpdateSubmission(SubmissionUpdateRequest request, Guid submissionId)
+        public async Task<(SubmissionResponse? data, string message)> UpdateSubmission(SubmissionUpdateRequest request, Guid submissionId, Guid userId)
         {
             using var transaction = await context.Database.BeginTransactionAsync();
             try
             {
                 var submission = await context.Submission.FirstOrDefaultAsync(x => x.Id == submissionId);
                 if (submission == null) return (null, "NOT_FOUND_SUBMISSION");
+
+                // Chỉ học sinh nộp bài này mới được sửa
+                if (!await IsOwnSubmission(submission, userId)) return (null, "FORBIDDEN_SUBMISSION");
 
                 if (submission.Status == "Đã chấm") return (null, "SUBMISSION_HAS_SCORE");
                 var oldPublicId = submission.PublicId;
