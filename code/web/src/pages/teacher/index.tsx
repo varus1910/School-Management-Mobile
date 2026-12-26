@@ -697,7 +697,7 @@ export function TeacherExams() {
   const [type, setType] = useState(examTypes[0].value);
   return (
     <div className="space-y-6">
-      <Hero title="Lịch thi" subtitle="Ca coi thi của bạn" icon={ClipboardList} />
+      <Hero title="Lịch coi thi" subtitle="Các ca coi thi được phân công cho bạn" icon={ClipboardList} />
       <div className="flex flex-wrap items-center gap-3">
         <Tabs value={type} onChange={setType} tabs={examTypes} />
         {p.yearSelect}

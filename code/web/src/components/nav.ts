@@ -67,7 +67,7 @@ export const navigation: Record<Role, NavGroup[]> = {
         item("assignments", "Bài tập", NotebookPen),
         item("courses", "Khoá học", Library),
         item("leave", "Đơn nghỉ phép", Mail),
-        item("exams", "Lịch thi", CalendarRange),
+        item("exams", "Lịch coi thi", CalendarRange),
         item("events", "Sự kiện", Megaphone),
         item("colleagues", "Đồng nghiệp", Contact),
       ],
