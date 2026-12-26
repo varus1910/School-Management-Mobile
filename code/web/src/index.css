@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
+  --color-brand-50: #eef5fe;
+  --color-brand-100: #d9e9fc;
+  --color-brand-500: #2a7fe8;
+  --color-brand-600: #136ada;
+  --color-brand-700: #0f56b3;
+  --color-brand-900: #0b2f66;
+}
+
+body {
+  @apply bg-slate-50 font-sans text-slate-800 antialiased;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* Popup thông báo: trượt xuống khi hiện, thanh dưới chạy hết thì tự tắt */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.97);
+  }
+}
+@keyframes toast-timer {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0;
+  }
+}
+.toast-in {
+  animation: toast-in 0.25s ease-out;
+}
+.toast-timer {
+  animation: toast-timer linear forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-in,
+  .toast-timer {
+    animation: none;
+  }
+}
+
+/* Giữ màu khi xuất báo cáo PDF */
+@media print {
+  body {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
