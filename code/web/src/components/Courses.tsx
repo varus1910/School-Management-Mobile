@@ -1,4 +1,4 @@
-import { BookOpen, Check, FileText, Library, Paperclip, Pencil, PlayCircle, Plus, Trash2, X } from "lucide-react";
+import { BookOpen, Check, FileText, Library, Paperclip, Pencil, PlayCircle, Plus, Trash2, UserRound, X } from "lucide-react";
 import { useState } from "react";
 import { money } from "../lib/format";
 import { asList } from "../lib/list";
@@ -9,15 +9,17 @@ import { teacherService } from "../services/teacher.service";
 import type { CourseResponse } from "../types/course";
 import type { PaymentResponse } from "../types/payment";
 import FileUpload, { useUploadField } from "./FileUpload";
-import { Badge, Button, confirm, FormModal, Hero, IconButton, Loader, Modal, Pager, PAGE_SIZE, run, SearchBox, statusTone, Tabs, toast, type Values, attempt } from "./kit";
+import { Badge, Button, confirm, FormModal, Hero, IconButton, Loader, Modal, Pager, PAGE_SIZE, run, SearchBox, Tabs, toast, type Values, attempt } from "./kit";
 import PaymentModal from "./PaymentModal";
 import { Card, Empty } from "./ui";
 
 export type CourseMode = "admin" | "teacher" | "student";
 
 const statusLabel: Record<string, string> = { Pending: "Chờ duyệt", Approved: "Đã duyệt", Rejected: "Từ chối" };
-const covers = ["from-blue-500 to-indigo-700", "from-teal-500 to-emerald-700", "from-orange-400 to-rose-600", "from-violet-500 to-purple-800", "from-sky-500 to-blue-700"];
-const coverOf = (name: string) => covers[[...name].reduce((s, c) => s + c.charCodeAt(0), 0) % covers.length];
+// Màu bìa theo môn như app mobile, chọn các tông trầm cho hợp trang quản lý
+const covers = ["bg-brand-600", "bg-blue-800", "bg-teal-600", "bg-sky-700", "bg-slate-700", "bg-cyan-700"];
+const coverOf = (name: string) => covers[[...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % covers.length];
+const statusPill: Record<string, string> = { Pending: "bg-amber-100 text-amber-800", Approved: "bg-emerald-100 text-emerald-800", Rejected: "bg-rose-100 text-rose-800" };
 
 const youtubeId = (url: string) => url.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/)?.[1];
 
@@ -307,21 +309,26 @@ export default function Courses({ mode }: { mode: CourseMode }) {
                   const enrolled = registered.has(c.id) || (mode === "student" && tab === "mine");
                   return (
                     <article key={c.id} className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
-                      <button onClick={() => setDetail({ course: c, enrolled: mode !== "student" || enrolled })} className={`flex h-32 items-end justify-between bg-gradient-to-br p-4 text-left text-white ${coverOf(c.subjectName ?? c.courseName)}`}>
-                        <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold">{c.subjectName}</span>
-                        <BookOpen size={46} className="opacity-40" />
+                      <button onClick={() => setDetail({ course: c, enrolled: mode !== "student" || enrolled })} className={`relative flex h-24 items-start justify-between gap-2 overflow-hidden px-5 py-4 text-left text-white ${coverOf(c.subjectName ?? c.courseName)}`}>
+                        <BookOpen size={92} strokeWidth={1.5} className="pointer-events-none absolute -right-3 -bottom-6 opacity-15" />
+                        <span className="relative truncate rounded-full bg-white/20 px-3 py-1 text-xs font-semibold">{c.subjectName}</span>
+                        {mode !== "student" && c.status && (
+                          <span className={`relative shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wide uppercase ${statusPill[c.status] ?? "bg-white text-slate-700"}`}>{statusLabel[c.status] ?? c.status}</span>
+                        )}
+                        {enrolled && mode === "student" && <span className="relative shrink-0 rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-bold tracking-wide text-emerald-800 uppercase">Đã đăng ký</span>}
                       </button>
-                      <div className="flex flex-1 flex-col gap-2 p-4">
-                        <h3 className="font-semibold text-slate-900">{c.courseName}</h3>
-                        <p className="line-clamp-2 flex-1 text-sm text-slate-500">{c.description}</p>
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-slate-500">{c.teacherName}</span>
-                          <b className="text-brand-600">{c.price ? money(c.price) : "Miễn phí"}</b>
-                        </div>
-                        <div className="flex items-center gap-2 pt-1">
-                          {mode !== "student" && c.status && <Badge tone={statusTone(c.status)}>{statusLabel[c.status] ?? c.status}</Badge>}
-                          {enrolled && <Badge tone="green">Đã đăng ký</Badge>}
-                          <span className="ml-auto flex gap-1">
+                      <div className="flex flex-1 flex-col p-5">
+                        <h3 className="line-clamp-2 text-base font-bold text-slate-900">{c.courseName}</h3>
+                        <p className="mt-1 line-clamp-2 flex-1 text-sm text-slate-500">{c.description}</p>
+                        <p className="mt-3 flex items-center gap-1.5 text-sm text-slate-500">
+                          <UserRound size={15} className="text-slate-400" /> {c.teacherName}
+                        </p>
+                        <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-4">
+                          <div className="mr-auto">
+                            <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">Học phí</p>
+                            <p className="text-lg font-bold text-brand-600">{c.price ? money(c.price) : "Miễn phí"}</p>
+                          </div>
+                          <span className="flex gap-1">
                             {mode === "admin" && c.status === "Pending" && (
                               <>
                                 <IconButton icon={Check} label="Duyệt" onClick={() => setStatus(c, "Approved")} />
