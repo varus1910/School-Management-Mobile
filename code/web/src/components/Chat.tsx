@@ -1,6 +1,6 @@
-import { ArrowLeft, Info, LogOut, MessagesSquare, Pencil, Send, SquarePen, Undo2, UserPlus, Users } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, Clock3, Info, LogOut, MessagesSquare, Pencil, Send, SquarePen, Undo2, UserPlus, Users } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { useLiveConversations } from "../lib/firebase";
+import { type LiveConversation, useLiveConversations } from "../lib/firebase";
 import { asList } from "../lib/list";
 import { useLoad } from "../lib/useLoad";
 import { conversationService } from "../services/conversation.service";
@@ -13,6 +13,18 @@ import { Avatar, Empty, ErrorBox, Loading } from "./ui";
 
 const roleLabel: Record<string, string> = { Admin: "Quản trị", Teacher: "Giáo viên", Student: "Học sinh", Parent: "Phụ huynh" };
 const time = (iso: string) => new Date(iso).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
+const clock = (iso: string) => new Date(iso).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+
+function dayLabel(iso: string) {
+  const day = new Date(iso).toDateString();
+  const yesterday = new Date(Date.now() - 86400000).toDateString();
+  if (day === new Date().toDateString()) return "Hôm nay";
+  if (day === yesterday) return "Hôm qua";
+  return new Date(iso).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
+const statusIcons = { "Đang gửi": Clock3, "Đã gửi": Check, "Đã xem": CheckCheck };
+type Status = keyof typeof statusIcons;
 
 /** Cuộc trò chuyện đang mở; chưa có id nghĩa là chat mới với `receiverId` */
 interface Open {
@@ -147,7 +159,7 @@ function GroupInfo({ open, members, onClose, onChanged, onLeft }: { open: Open; 
 
 function Room({ open, live, onBack, onOpened, onChanged, onLeft }: {
   open: Open;
-  live?: { lastMessage: MessageResponse | null; recalledId?: string };
+  live?: LiveConversation;
   onBack: () => void;
   onOpened: (id: string) => void;
   onChanged: (patch: Partial<Open>) => void;
@@ -190,18 +202,42 @@ function Room({ open, live, onBack, onOpened, onChanged, onLeft }: {
     bottom.current?.scrollIntoView({ block: "nearest" });
   }, [messages.length]);
 
+  // Trạng thái tin cuối của tôi, cách tính giống app mobile
+  const last = messages.at(-1);
+  const [, rerender] = useState(0);
+  const lastAge = last ? Date.now() - new Date(last.createdAt).getTime() : Infinity;
+  useEffect(() => {
+    // Firebase cập nhật số chưa đọc chậm vài giây, đợi rồi mới tính "Đã xem"
+    if (lastAge > 3000) return;
+    const timer = setTimeout(() => rerender((n) => n + 1), 3100 - lastAge);
+    return () => clearTimeout(timer);
+  }, [last?.id]);
+
+  function statusOf(m: MessageResponse): Status {
+    if (m.status === "Đang gửi" || m.status === "Đã xem") return m.status;
+    const other = live?.members.find((id) => id !== me.id);
+    if (!open.isGroup && other && live?.unreadCounts[other] === 0 && lastAge > 3000) return "Đã xem";
+    return "Đã gửi";
+  }
+
   async function send(e: FormEvent) {
     e.preventDefault();
     const content = text.trim();
     if (!content || sending) return;
     setSending(true);
     setText("");
+    // Hiện tin ngay với trạng thái "Đang gửi", lỗi thì gỡ ra và trả lại nội dung
+    const tempId = `temp-${Date.now()}`;
+    const temp: MessageResponse = { id: tempId, senderId: me.id, senderName: me.fullName, conversationId: open.id ?? "", type: "Text", content, status: "Đang gửi", createdAt: new Date().toISOString() };
+    setMessages((list) => [...list, temp]);
     try {
       const res = await conversationService.sendMessage(open.id ? { conversationId: open.id, content } : { receiverId: open.receiverId, content });
+      setMessages((list) => list.map((m) => (m.id === tempId ? { ...m, status: "Đã gửi" } : m)));
       const id = open.id ?? res.data;
       if (!open.id) onOpened(id);
       await refresh(id);
     } catch (err) {
+      setMessages((list) => list.filter((m) => m.id !== tempId));
       setText(content);
       toast((err as Error).message, false);
     }
@@ -218,32 +254,69 @@ function Room({ open, live, onBack, onOpened, onChanged, onLeft }: {
         <b className="min-w-0 flex-1 truncate">{open.name}</b>
         {open.isGroup && <IconButton icon={Info} label="Thông tin nhóm" onClick={() => setInfo(true)} />}
       </header>
-      <div className="flex-1 space-y-2 overflow-y-auto bg-slate-50 p-4">
+      <div className="flex-1 overflow-y-auto bg-slate-50 px-4 py-3">
         {loading && <Loading />}
         {error && <ErrorBox message={error} onRetry={() => refresh(open.id!)} />}
         {!loading && !error && messages.length === 0 && <Empty text="Hãy gửi lời chào đầu tiên" />}
-        {messages.map((m) => {
+        {messages.map((m, i) => {
           const mine = m.senderId === me.id;
+          const prev = messages[i - 1];
+          const next = messages[i + 1];
+          const newDay = !prev || new Date(prev.createdAt).toDateString() !== new Date(m.createdAt).toDateString();
+          const isSystem = m.type?.toLowerCase() === "system";
+          // Tin liên tiếp của cùng một người thì gộp lại, chỉ tin cuối nhóm có ảnh đại diện
+          const firstOfRun = newDay || !prev || prev.senderId !== m.senderId || prev.type?.toLowerCase() === "system";
+          const lastOfRun = !next || next.senderId !== m.senderId || new Date(next.createdAt).toDateString() !== new Date(m.createdAt).toDateString();
+          const status = mine && m === last && !m.isDeleted ? statusOf(m) : undefined;
+          const StatusIcon = status && statusIcons[status];
           return (
-            <div key={m.id} className={`group flex items-end gap-2 ${mine ? "justify-end" : ""}`}>
-              {!mine && <Avatar name={m.senderName} url={members.find((x) => x.userId === m.senderId)?.avatarUrl} size={28} />}
-              {mine && !m.isDeleted && (
-                <span className="opacity-0 group-hover:opacity-100 focus-within:opacity-100">
-                  <IconButton
-                    icon={Undo2}
-                    label="Thu hồi"
-                    onClick={async () => {
-                      if ((await confirm("Thu hồi tin nhắn", "Thu hồi tin nhắn này?")) && (await run(() => conversationService.deleteMessage(m.id), "Đã thu hồi"))) refresh(open.id!);
-                    }}
-                  />
-                </span>
-              )}
-              <div className="max-w-[70%]">
-                {!mine && open.isGroup && <p className="mb-0.5 text-xs text-slate-500">{m.senderName}</p>}
-                <p className={`rounded-2xl px-3.5 py-2 text-sm break-words whitespace-pre-line ${m.isDeleted ? "bg-slate-200 text-slate-500 italic" : mine ? "rounded-br-md bg-brand-600 text-white" : "rounded-bl-md bg-white shadow-sm"}`} title={time(m.createdAt)}>
-                  {m.isDeleted ? "Tin nhắn đã được thu hồi" : m.content}
+            <div key={m.id}>
+              {newDay && (
+                <p className="my-4 text-center">
+                  <span className="rounded-full bg-slate-200/70 px-3 py-1 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">{dayLabel(m.createdAt)}</span>
                 </p>
-              </div>
+              )}
+              {isSystem ? (
+                <p className="my-3 text-center text-xs text-slate-500">{m.content}</p>
+              ) : (
+                <div className={`group flex items-end gap-2 ${mine ? "justify-end" : ""} ${firstOfRun ? "mt-3" : "mt-0.5"}`}>
+                  {!mine && (
+                    <span className="w-7 shrink-0">{lastOfRun && <Avatar name={m.senderName} url={members.find((x) => x.userId === m.senderId)?.avatarUrl} size={28} />}</span>
+                  )}
+                  {mine && !m.isDeleted && !m.id.startsWith("temp-") && (
+                    <span className="opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+                      <IconButton
+                        icon={Undo2}
+                        label="Thu hồi"
+                        onClick={async () => {
+                          if ((await confirm("Thu hồi tin nhắn", "Thu hồi tin nhắn này?")) && (await run(() => conversationService.deleteMessage(m.id), "Đã thu hồi"))) refresh(open.id!);
+                        }}
+                      />
+                    </span>
+                  )}
+                  <div className={`flex max-w-[70%] flex-col ${mine ? "items-end" : "items-start"}`}>
+                    {!mine && open.isGroup && firstOfRun && <p className="mb-0.5 ml-1 text-xs text-slate-500">{m.senderName}</p>}
+                    <p
+                      className={`rounded-2xl px-3.5 py-2 text-sm break-words whitespace-pre-line ${
+                        m.isDeleted ? "bg-slate-200 text-slate-500 italic" : mine ? "bg-brand-600 text-white" : "border border-slate-200/70 bg-white"
+                      } ${status === "Đang gửi" ? "opacity-70" : ""}`}
+                      title={time(m.createdAt)}
+                    >
+                      {m.isDeleted ? "Tin nhắn đã được thu hồi" : m.content}
+                    </p>
+                    {(lastOfRun || status) && (
+                      <p className="mt-1 flex items-center gap-1 px-1 text-[11px] text-slate-400">
+                        {clock(m.createdAt)}
+                        {StatusIcon && (
+                          <span className={`flex items-center gap-0.5 ${status === "Đã xem" ? "text-brand-600" : ""}`}>
+                            · <StatusIcon size={13} aria-hidden /> {status}
+                          </span>
+                        )}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}

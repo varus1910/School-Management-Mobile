@@ -34,6 +34,9 @@ export interface LiveConversation {
   lastMessageAt: number;
   unread: number;
   recalledId?: string;
+  members: string[];
+  /** Số tin chưa đọc của từng thành viên, dùng để biết người kia đã xem chưa */
+  unreadCounts: Record<string, number>;
 }
 
 /** Lắng nghe các cuộc trò chuyện của tôi; `failed` = true khi không kết nối được Firebase */
@@ -67,6 +70,8 @@ export function useLiveConversations() {
                 lastMessageAt: data.lastMessageAt?.toMillis?.() ?? 0,
                 unread: data.unreadCounts?.[userId] ?? 0,
                 recalledId: data.lastRecalledMessage?.messageId,
+                members: data.members ?? [],
+                unreadCounts: data.unreadCounts ?? {},
               };
             }),
           );
