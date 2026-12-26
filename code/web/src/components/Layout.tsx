@@ -5,11 +5,12 @@ import { api } from "../lib/api";
 import { useAuth } from "../store/auth";
 import { useConfig } from "../store/config";
 import { navigation, roleName } from "./nav";
+import TermSettings from "./TermSettings";
 import { Avatar, Loading } from "./ui";
 
 export default function Layout() {
   const user = useAuth((s) => s.user)!;
-  const { schoolYear, term, loaded, load } = useConfig();
+  const { loaded, load } = useConfig();
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
 
@@ -79,9 +80,7 @@ export default function Layout() {
           <Menu size={22} />
         </button>
         <h1 className="truncate text-lg font-semibold text-slate-900">{current?.label}</h1>
-        <span className="ml-auto hidden rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 sm:block">
-          Năm học {schoolYear} – {schoolYear + 1} · HK{term}
-        </span>
+        <TermSettings canEdit={user.role === "admin"} />
         <div className="ml-auto flex items-center gap-3 sm:ml-0">
           <div className="hidden text-right md:block">
             <p className="text-sm font-semibold text-slate-800">{user.fullName}</p>
