@@ -18,6 +18,8 @@ import * as DocumentPicker from "expo-document-picker";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { assignmentService } from "../../../services/assignment.service";
 import { getErrorMessage } from "../../../utils/error";
+import { uploadBlockMessage, useDirectUpload } from "../../../hooks/useDirectUpload";
+import UploadProgress from "../../../components/UploadProgress";
 
 export default function CreateAssignmentPage() {
   const { classId, subjectId, subjectName } = useLocalSearchParams();
@@ -29,6 +31,8 @@ export default function CreateAssignmentPage() {
   const [fileUrl, setFileUrl] = useState(""); // Still allow URL if preferred
   const [startDate, setStartDate] = useState(new Date());
   const [endDate, setEndDate] = useState<Date | null>(null);
+
+  const upload = useDirectUpload("assignment");
 
   const [showPicker, setShowPicker] = useState(false);
   const [pickerType, setPickerType] = useState<"start" | "end">("start");
@@ -48,6 +52,7 @@ export default function CreateAssignmentPage() {
           return;
         }
         setFile(result);
+        upload.start({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType });
       }
     } catch (error) {
       Alert.alert("Lỗi", "Không thể chọn tài liệu");
@@ -59,6 +64,9 @@ export default function CreateAssignmentPage() {
     if (!endDate) return Alert.alert("Lỗi", "Vui lòng chọn ngày kết thúc");
     if (endDate <= startDate) return Alert.alert("Lỗi", "Ngày kết thúc phải sau ngày bắt đầu");
 
+    const blocked = uploadBlockMessage(upload.status);
+    if (blocked) return Alert.alert("Chưa sẵn sàng", blocked);
+
     try {
       setLoading(true);
       const formData = new FormData();
@@ -69,21 +77,15 @@ export default function CreateAssignmentPage() {
       formData.append("SubjectId", subjectId as string);
       formData.append("ClassYearId", classId as string);
 
-      if (file && !file.canceled && file.assets && file.assets.length > 0) {
-        const asset = file.assets[0];
-        // Create file object for FormData
-        const fileToUpload = {
-          uri: Platform.OS === 'ios' ? asset.uri.replace('file://', '') : asset.uri,
-          name: asset.name,
-          type: asset.mimeType || 'application/octet-stream',
-        };
-        formData.append("File", fileToUpload as any);
-        formData.append("FileTitle", asset.name);
+      if (upload.publicId && file && !file.canceled && file.assets) {
+        formData.append("UploadedPublicId", upload.publicId);
+        formData.append("FileTitle", file.assets[0].name);
       } else if (fileUrl.trim()) {
         formData.append("FileUrl", fileUrl);
       }
 
       await assignmentService.createAssignment(formData);
+      upload.consume();
       Alert.alert("Thành công", "Đã giao bài tập mới", [
         { text: "OK", onPress: () => router.back() }
       ]);
@@ -180,8 +182,13 @@ export default function CreateAssignmentPage() {
             </Text>
           </TouchableOpacity>
 
+          <UploadProgress upload={upload} />
+
           {file && (
-            <TouchableOpacity onPress={() => setFile(null)} className="mt-3 self-center">
+            <TouchableOpacity onPress={() => {
+              setFile(null);
+              upload.reset();
+            }} className="mt-3 self-center">
               <Text style={{ fontFamily: "Poppins-Medium" }} className="text-rose-500 text-xs">Xóa tài liệu đã chọn</Text>
             </TouchableOpacity>
           )}
