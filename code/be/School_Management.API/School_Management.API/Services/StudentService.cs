@@ -19,8 +19,11 @@ namespace School_Management.API.Services
         private readonly Cloudinary cloudinary;
         private readonly ILogger<StudentService> logger;
 
-        public StudentService(IStudentRepository studentRepository, UserManager<AppUser> userManager, ApplicationDbContext context, Cloudinary cloudinary, ILogger<StudentService> logger)
+        private readonly IUploadService uploadService;
+
+        public StudentService(IStudentRepository studentRepository, UserManager<AppUser> userManager, ApplicationDbContext context, Cloudinary cloudinary, ILogger<StudentService> logger, IUploadService uploadService)
         {
+            this.uploadService = uploadService;
             this.studentRepository = studentRepository;
             this.userManager = userManager;
             this.context = context;
@@ -97,6 +100,15 @@ namespace School_Management.API.Services
             string? avatarUrl = user.AvatarUrl;
             string? publicId = user.PublicId;
             string? oldPublicId = user.PublicId;
+
+            // Ảnh đã tải thẳng lên Cloudinary
+            if (!string.IsNullOrEmpty(updateUserRequest.UploadedPublicId))
+            {
+                var uploaded = await uploadService.TakeFile(UploadPurpose.Avatar, userId, updateUserRequest.UploadedPublicId);
+                avatarUrl = uploaded.Url;
+                publicId = uploaded.PublicId;
+                await uploadService.DeleteReplacedImage(oldPublicId);
+            }
 
             if (updateUserRequest.Avatar != null && updateUserRequest.Avatar.Length > 0)
             {
