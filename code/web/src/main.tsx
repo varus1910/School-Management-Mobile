@@ -8,7 +8,6 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Overlays } from "./components/kit";
 import Layout from "./components/Layout";
 import { navigation } from "./components/nav";
-import QuickLinks from "./components/QuickLinks";
 import "./index.css";
 import AdminHome from "./pages/AdminHome";
 import Login from "./pages/Login";
@@ -35,15 +34,7 @@ function App() {
       {user && Home && (
         // Chỉ đăng ký route của đúng vai trò, vai trò khác rơi xuống trang mặc định
         <Route path={`/${user.role}`} element={<Layout />}>
-          <Route
-            index
-            element={
-              <>
-                {user.role !== "admin" && <QuickLinks />}
-                <Home />
-              </>
-            }
-          />
+          <Route index element={<Home />} />
           {navigation[user.role]
             .flatMap((g) => g.items)
             .filter((i) => i.path)

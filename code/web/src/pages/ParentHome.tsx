@@ -1,5 +1,6 @@
 import { CalendarCheck, CalendarClock, CreditCard } from "lucide-react";
 import { useState } from "react";
+import Welcome from "../components/Welcome";
 import Lessons, { type Lesson } from "../components/Lessons";
 import { Avatar, Card, Empty, ErrorBox, Loading, Stat } from "../components/ui";
 import { get } from "../lib/api";
@@ -53,7 +54,7 @@ function Overview({ child }: { child: Child }) {
           value={attendance && attendance.totalPresent + attendance.totalAbsent > 0 ? percent(attendance.percentage) : "–"}
           hint={attendance ? `${attendance.totalPresent} có mặt · ${attendance.totalAbsent} vắng` : undefined}
           icon={CalendarCheck}
-          tone="teal"
+          tone="green"
         />
         <Stat label="Học phí còn nợ" value={money(owed)} hint={`${data.unpaid.length} khoản chưa đóng`} icon={CreditCard} tone="rose" />
       </div>
@@ -92,23 +93,29 @@ export default function ParentHome() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap gap-3">
-        {children.map((c) => (
-          <button
-            key={c.studentId}
-            onClick={() => setSelected(c.studentId)}
-            className={`flex items-center gap-3 rounded-2xl border py-2 pr-5 pl-2 text-left transition ${
-              c.studentId === child.studentId ? "border-brand-600 bg-brand-50 ring-2 ring-brand-100" : "border-slate-200 bg-white"
-            }`}
-          >
-            <Avatar name={c.fullName ?? "?"} url={c.avatarUrl} />
-            <span>
-              <span className="block text-sm font-semibold">{c.fullName}</span>
-              <span className="block text-xs text-slate-500">Lớp {c.className ?? "–"}</span>
-            </span>
-          </button>
-        ))}
-      </div>
+      <Welcome
+        detail={`Đang xem: ${child.fullName ?? "con"}`}
+        aside={
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Chọn con">
+            {children.map((c) => (
+              <button
+                key={c.studentId}
+                onClick={() => setSelected(c.studentId)}
+                aria-pressed={c.studentId === child.studentId}
+                className={`flex items-center gap-3 rounded-2xl py-2 pr-5 pl-2 text-left transition ${
+                  c.studentId === child.studentId ? "bg-white text-slate-900 shadow-lg" : "bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/20"
+                }`}
+              >
+                <Avatar name={c.fullName ?? "?"} url={c.avatarUrl} />
+                <span>
+                  <span className="block text-sm font-semibold">{c.fullName}</span>
+                  <span className={`block text-xs ${c.studentId === child.studentId ? "text-slate-500" : "text-brand-100"}`}>Lớp {c.className ?? "–"}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        }
+      />
       <Overview key={child.studentId} child={child} />
     </div>
   );

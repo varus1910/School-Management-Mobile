@@ -1,4 +1,5 @@
 import { Building2, CalendarClock, Star, Users } from "lucide-react";
+import Welcome from "../components/Welcome";
 import Lessons, { type Lesson } from "../components/Lessons";
 import { Card, Empty, ErrorBox, Loading, Stat } from "../components/ui";
 import { get } from "../lib/api";
@@ -26,24 +27,31 @@ export default function TeacherHome() {
   }, [schoolYear, term]);
 
   if (error) return <ErrorBox message={error} onRetry={reload} />;
-  if (loading || !data) return <Loading />;
+  if (loading || !data) return (
+    <>
+      <Welcome />
+      <Loading />
+    </>
+  );
 
   const today = data.schedule.filter((l) => l.dayOfWeek === todayOfWeek());
 
   return (
     <div className="space-y-6">
+      <Welcome detail={data.homeroom ? `Chủ nhiệm lớp ${data.homeroom.className}` : `Dạy ${data.classes.length} lớp`}>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Tiết dạy hôm nay" value={today.length} icon={CalendarClock} />
-        <Stat label="Tiết dạy mỗi tuần" value={data.schedule.length} icon={CalendarClock} tone="violet" />
-        <Stat label="Lớp giảng dạy" value={data.classes.length} icon={Building2} tone="teal" />
+        <Stat label="Tiết dạy mỗi tuần" value={data.schedule.length} icon={CalendarClock} />
+        <Stat label="Lớp giảng dạy" value={data.classes.length} icon={Building2} />
         <Stat
           label="Lớp chủ nhiệm"
           value={data.homeroom?.className ?? "–"}
           hint={data.homeroom ? `${data.homeroom.studentCount} học sinh` : "Không chủ nhiệm"}
           icon={Star}
-          tone="orange"
+          tone="amber"
         />
       </div>
+      </Welcome>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Lịch dạy hôm nay">
