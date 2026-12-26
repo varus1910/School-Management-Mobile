@@ -20,12 +20,12 @@ export function Card({ title, action, children, className = "" }: {
   );
 }
 
+// Màu theo ý nghĩa: xanh = thông tin, cam = cần chú ý, đỏ = trễ/nợ, xanh lá = tốt
 const tones = {
-  blue: "bg-blue-50 text-blue-600",
-  violet: "bg-violet-50 text-violet-600",
-  teal: "bg-teal-50 text-teal-600",
-  orange: "bg-orange-50 text-orange-600",
+  blue: "bg-brand-50 text-brand-600",
+  amber: "bg-amber-50 text-amber-600",
   rose: "bg-rose-50 text-rose-600",
+  green: "bg-emerald-50 text-emerald-600",
 };
 
 export function Stat({ label, value, hint, icon: Icon, tone = "blue" }: {

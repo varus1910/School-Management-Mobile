@@ -40,15 +40,15 @@ export function ResultsView({ head, who, load }: Common & { load: (q: { schoolYe
   const p = usePeriod();
   return (
     <div className="space-y-6">
-      <Hero title="Kết quả học tập" subtitle="Điểm thành phần và trung bình từng môn" icon={GraduationCap} theme="violet" />
+      <Hero title="Kết quả học tập" subtitle="Điểm thành phần và trung bình từng môn" icon={GraduationCap} />
       {head}
       <div className="flex flex-wrap gap-3">{p.yearSelect}{p.termSelect}</div>
       <Loader load={() => load({ schoolYear: p.year, term: p.term })} deps={[who, p.year, p.term]}>
         {(report) => (
           <div className="space-y-5">
             <div className="grid gap-4 sm:grid-cols-3">
-              <Stat label="Điểm trung bình" value={report.average?.toFixed(2) ?? "—"} icon={GraduationCap} tone="violet" />
-              <Stat label="Xếp loại" value={report.rating ?? "—"} icon={ClipboardList} tone="teal" />
+              <Stat label="Điểm trung bình" value={report.average?.toFixed(2) ?? "—"} icon={GraduationCap} />
+              <Stat label="Xếp loại" value={report.rating ?? "—"} icon={ClipboardList} tone="green" />
               <Stat label="Số môn có điểm" value={report.subjectResults.length} icon={CalendarCheck} />
             </div>
             {report.subjectResults.length === 0 ? (
@@ -83,7 +83,7 @@ export function AttendanceView({ head, who, load }: Common & { load: (q: { month
   const [year, setYear] = useState(now.getFullYear());
   return (
     <div className="space-y-6">
-      <Hero title="Điểm danh" subtitle="Chuyên cần theo từng tháng" icon={CalendarCheck} theme="teal" />
+      <Hero title="Điểm danh" subtitle="Chuyên cần theo từng tháng" icon={CalendarCheck} />
       {head}
       <div className="flex flex-wrap gap-3">
         <Select className="!w-40" value={month} onChange={(v) => setMonth(Number(v))} options={Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: `Tháng ${i + 1}` }))} />
@@ -93,7 +93,7 @@ export function AttendanceView({ head, who, load }: Common & { load: (q: { month
         {(data) => (
           <div className="space-y-5">
             <div className="grid gap-4 sm:grid-cols-3">
-              <Stat label="Có mặt" value={data.totalPresent} icon={CalendarCheck} tone="teal" />
+              <Stat label="Có mặt" value={data.totalPresent} icon={CalendarCheck} tone="green" />
               <Stat label="Vắng" value={data.totalAbsent} icon={FileClock} tone="rose" />
               <Stat label="Chuyên cần" value={percent(data.percentage ?? 0)} icon={ClipboardList} />
             </div>
@@ -120,7 +120,7 @@ export function TimetableView({ head, who, load }: Common & { load: (q: { Term: 
   const p = usePeriod();
   return (
     <div className="space-y-6">
-      <Hero title="Thời khóa biểu" subtitle="Lịch học trong tuần" icon={CalendarCheck} theme="sky" />
+      <Hero title="Thời khóa biểu" subtitle="Lịch học trong tuần" icon={CalendarCheck} />
       {head}
       <div className="flex flex-wrap gap-3">{p.yearSelect}{p.termSelect}</div>
       <Loader load={() => load({ Term: p.term, SchoolYear: p.year })} deps={[who, p.year, p.term]}>
@@ -137,7 +137,7 @@ export function ExamsView({ head, who, load }: Common & { load: (q: { type: stri
   const [type, setType] = useState(examTypes[0].value);
   return (
     <div className="space-y-6">
-      <Hero title="Lịch thi" subtitle="Ngày thi, phòng thi và số báo danh" icon={ClipboardList} theme="rose" />
+      <Hero title="Lịch thi" subtitle="Ngày thi, phòng thi và số báo danh" icon={ClipboardList} />
       {head}
       <div className="flex flex-wrap items-center gap-3">
         <Tabs value={type} onChange={setType} tabs={examTypes} />
@@ -176,7 +176,7 @@ export function FeesView({ head, who, load, pay }: Common & {
   const [version, setVersion] = useState(0);
   return (
     <div className="space-y-6">
-      <Hero title="Học phí" subtitle="Thanh toán bằng mã QR ngân hàng" icon={Wallet} theme="orange" />
+      <Hero title="Học phí" subtitle="Thanh toán bằng mã QR ngân hàng" icon={Wallet} />
       {head}
       <div className="flex flex-wrap gap-3">{p.yearSelect}</div>
       <Loader load={() => load({ schoolYear: p.year, pageNumber: 1, pageSize: 100 })} deps={[who, p.year, version]}>
@@ -186,8 +186,8 @@ export function FeesView({ head, who, load, pay }: Common & {
           return (
             <div className="space-y-5">
               <div className="grid gap-4 sm:grid-cols-2">
-                <Stat label="Còn phải đóng" value={money(debt)} icon={Wallet} tone="orange" />
-                <Stat label="Đã đóng" value={money(fees.reduce((s, f) => s + f.amountPaid, 0))} icon={CalendarCheck} tone="teal" />
+                <Stat label="Còn phải đóng" value={money(debt)} icon={Wallet} tone="amber" />
+                <Stat label="Đã đóng" value={money(fees.reduce((s, f) => s + f.amountPaid, 0))} icon={CalendarCheck} tone="green" />
               </div>
               <Card>
                 <Table

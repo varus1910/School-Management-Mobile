@@ -127,7 +127,7 @@ export function ClassesPage() {
         title="Lớp học"
         subtitle="Lớp theo năm học và giáo viên chủ nhiệm"
         icon={Building2}
-        theme="teal"
+       
         actions={
           <>
             <Button icon={ArrowUpCircle} onClick={() => setPromoting(true)}>Lên lớp</Button>
@@ -198,7 +198,7 @@ export function SubjectsPage() {
   const [version, setVersion] = useState(0);
   return (
     <div className="space-y-6">
-      <Hero title="Môn học" subtitle="Danh sách môn và số tiết tối đa" icon={BookOpen} theme="orange" actions={<Button icon={Plus} onClick={() => setForm({ initial: {} })}>Thêm môn</Button>} />
+      <Hero title="Môn học" subtitle="Danh sách môn và số tiết tối đa" icon={BookOpen} actions={<Button icon={Plus} onClick={() => setForm({ initial: {} })}>Thêm môn</Button>} />
       <ListCard
         search="Tìm môn học..."
         deps={[version]}
@@ -318,7 +318,7 @@ export function SchedulesPage() {
 
   return (
     <div className="space-y-6">
-      <Hero title="Lịch học" subtitle="Thời khoá biểu của từng lớp" icon={CalendarDays} theme="violet" actions={<Button icon={Plus} onClick={() => open()}>Tạo lịch</Button>} />
+      <Hero title="Lịch học" subtitle="Thời khoá biểu của từng lớp" icon={CalendarDays} actions={<Button icon={Plus} onClick={() => open()}>Tạo lịch</Button>} />
       <ListCard
         deps={[year, term, version]}
         filters={
@@ -531,7 +531,7 @@ export function ExamsPage() {
 
   return (
     <div className="space-y-6">
-      <Hero title="Lịch thi" subtitle="Kỳ thi, môn thi, phòng thi và số báo danh" icon={CalendarRange} theme="rose" actions={<Button icon={Plus} onClick={() => setForm({ initial: { term, schoolYear: year, isActive: true } })}>Tạo lịch thi</Button>} />
+      <Hero title="Lịch thi" subtitle="Kỳ thi, môn thi, phòng thi và số báo danh" icon={CalendarRange} actions={<Button icon={Plus} onClick={() => setForm({ initial: { term, schoolYear: year, isActive: true } })}>Tạo lịch thi</Button>} />
       <ListCard
         search="Tìm theo tiêu đề..."
         deps={[year, term, type, version]}

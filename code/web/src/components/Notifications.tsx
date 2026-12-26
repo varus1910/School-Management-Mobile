@@ -18,7 +18,7 @@ export default function Notifications() {
     attempt(async () => setSending(asList(await userService.getUsers({ PageSize: 1000 })).map((u) => ({ value: u.userId, label: u.fullName }))));
   return (
     <div className="space-y-6">
-      <Hero title="Thông báo" subtitle="Tin mới từ nhà trường" icon={Bell} theme="rose" actions={admin && <Button icon={Send} onClick={compose}>Gửi thông báo</Button>} />
+      <Hero title="Thông báo" subtitle="Tin mới từ nhà trường" icon={Bell} actions={admin && <Button icon={Send} onClick={compose}>Gửi thông báo</Button>} />
       <Loader load={() => notificationService.getAllNotifications({ pageNumber: page, pageSize: PAGE_SIZE })} deps={[page, version]}>
         {(data, reload) => (
           <Card>

@@ -288,7 +288,7 @@ export default function Courses({ mode }: { mode: CourseMode }) {
         title="Khoá học"
         subtitle={mode === "admin" ? "Duyệt khoá học do giáo viên tạo" : mode === "teacher" ? "Khoá học bạn giảng dạy" : "Học thêm qua video và bài tập"}
         icon={Library}
-        theme="violet"
+       
         actions={mode === "teacher" && <Button icon={Plus} onClick={() => openForm()}>Tạo khoá học</Button>}
       />
       <div className="flex flex-wrap items-center gap-3">

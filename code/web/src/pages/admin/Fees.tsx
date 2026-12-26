@@ -41,7 +41,7 @@ export default function FeesPage() {
         title="Học phí"
         subtitle="Tạo khoản thu cho lớp, theo dõi và miễn giảm cho từng học sinh"
         icon={Wallet}
-        theme="orange"
+       
         actions={
           <>
             <Button icon={Plus} onClick={() => openFee()}>Khoản thu theo lớp</Button>

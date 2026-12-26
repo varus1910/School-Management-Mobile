@@ -121,7 +121,7 @@ export const ParentLeave = forChild(function Leave({ child, head }: Props) {
         title="Xin nghỉ phép"
         subtitle="Gửi đơn đến giáo viên chủ nhiệm và theo dõi kết quả"
         icon={FileClock}
-        theme="teal"
+       
         actions={<Button icon={Plus} onClick={() => setCreating(true)}>Tạo đơn</Button>}
       />
       {head}

@@ -48,7 +48,7 @@ export function TeacherSchedule() {
   const p = usePeriod();
   return (
     <div className="space-y-6">
-      <Hero title="Lịch dạy" subtitle="Các tiết của bạn trong tuần" icon={CalendarDays} theme="sky" />
+      <Hero title="Lịch dạy" subtitle="Các tiết của bạn trong tuần" icon={CalendarDays} />
       <div className="flex flex-wrap gap-3">{p.yearSelect}{p.termSelect}</div>
       <Loader load={() => scheduleService.getMyTeachingSchedule({ Term: p.term, SchoolYear: p.year })} deps={[p.year, p.term]}>
         {(items) => <WeekGrid lessons={asList(items)} />}
@@ -114,7 +114,7 @@ export function TeacherAttendance() {
   const [day, setDay] = useState(today);
   return (
     <div className="space-y-6">
-      <Hero title="Điểm danh" subtitle="Dành cho giáo viên chủ nhiệm" icon={CalendarCheck} theme="teal" />
+      <Hero title="Điểm danh" subtitle="Dành cho giáo viên chủ nhiệm" icon={CalendarCheck} />
       <input type="date" className={`${inputClass} !w-48`} value={day} max={today} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label="Ngày điểm danh" />
       <WithHomeroom year={year}>{(id) => <AttendanceSheet key={id + day} classYearId={id} day={day} />}</WithHomeroom>
     </div>
@@ -417,7 +417,7 @@ export function TeacherResults() {
   const [version, setVersion] = useState(0);
   return (
     <div className="space-y-6">
-      <Hero title="Điểm số" subtitle="Nhập và sửa điểm môn bạn phụ trách" icon={GraduationCap} theme="violet" />
+      <Hero title="Điểm số" subtitle="Nhập và sửa điểm môn bạn phụ trách" icon={GraduationCap} />
       <WithClass year={p.year}>
         {(cls, picker) => (
           <>
@@ -546,7 +546,7 @@ export function TeacherAssignments() {
   const [version, setVersion] = useState(0);
   return (
     <div className="space-y-6">
-      <Hero title="Bài tập" subtitle="Giao bài, theo dõi bài nộp và chấm điểm" icon={ClipboardList} theme="orange" />
+      <Hero title="Bài tập" subtitle="Giao bài, theo dõi bài nộp và chấm điểm" icon={ClipboardList} />
       <WithClass year={p.year}>
         {(cls, picker) => (
           <>
@@ -604,7 +604,7 @@ export function TeacherLeave() {
   const [review, setReview] = useState<{ row: LeaveRequestResponse; approve: boolean; reload: () => void }>();
   return (
     <div className="space-y-6">
-      <Hero title="Đơn nghỉ phép" subtitle="Đơn của phụ huynh lớp bạn chủ nhiệm" icon={FileClock} theme="teal" />
+      <Hero title="Đơn nghỉ phép" subtitle="Đơn của phụ huynh lớp bạn chủ nhiệm" icon={FileClock} />
       <Tabs
         value={status}
         onChange={setStatus}
@@ -660,7 +660,7 @@ export function TeacherExams() {
   const [type, setType] = useState(examTypes[0].value);
   return (
     <div className="space-y-6">
-      <Hero title="Lịch thi" subtitle="Ca coi thi của bạn" icon={ClipboardList} theme="rose" />
+      <Hero title="Lịch thi" subtitle="Ca coi thi của bạn" icon={ClipboardList} />
       <div className="flex flex-wrap items-center gap-3">
         <Tabs value={type} onChange={setType} tabs={examTypes} />
         {p.yearSelect}
@@ -691,7 +691,7 @@ export function TeacherExams() {
 export function TeacherColleagues() {
   return (
     <div className="space-y-6">
-      <Hero title="Đồng nghiệp" subtitle="Giáo viên trong trường" icon={Users} theme="violet" />
+      <Hero title="Đồng nghiệp" subtitle="Giáo viên trong trường" icon={Users} />
       <ListCard
         search="Tìm theo tên giáo viên..."
         load={({ page, search }) => teacherService.getTeachers({ PageNumber: page, PageSize: PAGE_SIZE, FullName: search || undefined })}

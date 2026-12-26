@@ -325,36 +325,23 @@ export function FormModal({ title, fields, initial = {}, submitLabel = "Lưu", e
 }
 
 // ─── Đầu trang, bảng, phân trang ────────────────────────────────────────────
-const heroThemes = {
-  blue: "from-blue-600 to-blue-800",
-  violet: "from-violet-600 to-indigo-800",
-  teal: "from-teal-500 to-emerald-700",
-  orange: "from-orange-500 to-rose-600",
-  rose: "from-rose-500 to-pink-700",
-  sky: "from-sky-500 to-blue-700",
-};
-export type Theme = keyof typeof heroThemes;
-
-export function Hero({ title, subtitle, icon: Icon, theme = "blue", actions }: {
+/** Tiêu đề trang: nền trắng, một màu thương hiệu, giống màn hình chức năng trên mobile */
+export function Hero({ title, subtitle, icon: Icon, actions }: {
   title: string;
   subtitle?: ReactNode;
   icon: LucideIcon;
-  theme?: Theme;
   actions?: ReactNode;
 }) {
   return (
-    <header className={`relative overflow-hidden rounded-3xl bg-gradient-to-br p-6 text-white shadow-lg sm:p-7 ${heroThemes[theme]}`}>
-      <Icon size={150} className="pointer-events-none absolute -right-6 -bottom-10 opacity-15" />
-      <div className="relative flex flex-wrap items-center gap-4">
-        <span className="rounded-2xl bg-white/20 p-3">
-          <Icon size={28} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-xl font-bold sm:text-2xl">{title}</h2>
-          {subtitle && <p className="mt-0.5 text-sm text-white/85">{subtitle}</p>}
-        </div>
-        <div className="flex flex-wrap gap-2 [&>button]:bg-white [&>button]:text-slate-900 [&>button:hover]:bg-white/90">{actions}</div>
+    <header className="flex flex-wrap items-center gap-4">
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100">
+        <Icon size={22} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 className="text-xl font-bold tracking-tight text-slate-900">{title}</h2>
+        {subtitle && <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>}
       </div>
+      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </header>
   );
 }

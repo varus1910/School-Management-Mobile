@@ -22,7 +22,7 @@ export default function Events({ canEdit = false }: { canEdit?: boolean }) {
         title="Sự kiện"
         subtitle="Hoạt động chung của nhà trường"
         icon={Megaphone}
-        theme="rose"
+       
         actions={canEdit && <Button icon={Plus} onClick={() => setForm({ initial: { schoolYear: year, term } })}>Thêm sự kiện</Button>}
       />
       <Card>

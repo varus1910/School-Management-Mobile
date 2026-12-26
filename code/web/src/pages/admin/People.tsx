@@ -145,7 +145,7 @@ export function RolesPage() {
   const [version, setVersion] = useState(0);
   return (
     <div className="space-y-6">
-      <Hero title="Vai trò" subtitle="Nhóm quyền của hệ thống" icon={Shield} theme="violet" actions={<Button icon={Plus} onClick={() => setEditing({ name: "" })}>Thêm vai trò</Button>} />
+      <Hero title="Vai trò" subtitle="Nhóm quyền của hệ thống" icon={Shield} actions={<Button icon={Plus} onClick={() => setEditing({ name: "" })}>Thêm vai trò</Button>} />
       <ListCard
         deps={[version]}
         load={({ page }) => roleService.getRoles({ pageNumber: page, pageSize: PAGE_SIZE })}
@@ -199,7 +199,7 @@ export function StudentsPage() {
 
   return (
     <div className="space-y-6">
-      <Hero title="Học sinh" subtitle="Hồ sơ và lớp học của học sinh. Tạo mới ở trang Người dùng." icon={GraduationCap} theme="sky" />
+      <Hero title="Học sinh" subtitle="Hồ sơ và lớp học của học sinh. Tạo mới ở trang Người dùng." icon={GraduationCap} />
       <ListCard
         search="Tìm theo họ tên..."
         deps={[classId, version]}
@@ -308,7 +308,7 @@ export function TeachersPage() {
   const [edit, setEdit] = useState<{ id: string; initial: Values }>();
   return (
     <div className="space-y-6">
-      <Hero title="Giáo viên" subtitle="Hồ sơ và phân công môn dạy. Tạo mới ở trang Người dùng." icon={UserRound} theme="violet" />
+      <Hero title="Giáo viên" subtitle="Hồ sơ và phân công môn dạy. Tạo mới ở trang Người dùng." icon={UserRound} />
       <ListCard
         search="Tìm theo họ tên..."
         deps={[version]}
@@ -425,7 +425,7 @@ export function ParentsPage() {
   const [version, setVersion] = useState(0);
   return (
     <div className="space-y-6">
-      <Hero title="Phụ huynh" subtitle="Liên kết phụ huynh với học sinh. Tạo mới ở trang Người dùng." icon={HeartHandshake} theme="teal" />
+      <Hero title="Phụ huynh" subtitle="Liên kết phụ huynh với học sinh. Tạo mới ở trang Người dùng." icon={HeartHandshake} />
       <ListCard
         search="Tìm theo họ tên..."
         deps={[version]}

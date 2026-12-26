@@ -86,7 +86,7 @@ export default function AiChat() {
         title="Trợ lý AI"
         subtitle="Hỏi đáp về dữ liệu và nội quy nhà trường"
         icon={Bot}
-        theme="violet"
+       
         actions={
           <>
             {role === "admin" && (
