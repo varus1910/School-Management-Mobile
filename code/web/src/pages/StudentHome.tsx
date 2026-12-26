@@ -3,6 +3,7 @@ import Lessons, { type Lesson } from "../components/Lessons";
 import { Card, Empty, ErrorBox, Loading, Stat } from "../components/ui";
 import { get } from "../lib/api";
 import { date, percent, todayOfWeek } from "../lib/format";
+import { submittedStatuses } from "../lib/options";
 import { useLoad } from "../lib/useLoad";
 import { useConfig } from "../store/config";
 
@@ -20,7 +21,6 @@ interface Attendance {
   percentage: number;
 }
 
-const DONE = ["Đã nộp", "Đã chấm"];
 
 export default function StudentHome() {
   const { schoolYear, term } = useConfig();
@@ -43,7 +43,7 @@ export default function StudentHome() {
 
   const today = data.schedule.filter((l) => l.dayOfWeek === todayOfWeek());
   const todo = data.assignments
-    .filter((a) => !DONE.includes(a.status ?? ""))
+    .filter((a) => !submittedStatuses.includes(a.status ?? ""))
     .sort((a, b) => a.finishTime.localeCompare(b.finishTime));
   const overdue = todo.filter((a) => new Date(a.finishTime) < new Date()).length;
   const { attendance } = data;

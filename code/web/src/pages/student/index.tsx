@@ -7,6 +7,7 @@ import { Button, confirm, Hero, Loader, Modal, run, Tabs } from "../../component
 import { Card, Empty, ErrorBox } from "../../components/ui";
 import { AssignmentCard, AttendanceView, ExamsView, FeesView, ResultsView, TimetableView, usePeriod } from "../../components/views";
 import { dateTime } from "../../lib/format";
+import { submittedStatuses } from "../../lib/options";
 import { assignmentService } from "../../services/assignment.service";
 import { attendanceService } from "../../services/attendance.service";
 import { classYearService } from "../../services/classYear.service";
@@ -106,7 +107,7 @@ export function StudentAssignments() {
         deps={[p.year, version]}
       >
         {(items) => {
-          const shown = items.filter((a) => filter === "all" || (filter === "done") === (!!a.timeSubmit || a.status === "Đã nộp" || a.status === "Đã chấm"));
+          const shown = items.filter((a) => filter === "all" || (filter === "done") === (!!a.timeSubmit || submittedStatuses.includes(a.status ?? "")));
           return shown.length === 0 ? (
             <Card><Empty text="Không có bài tập" /></Card>
           ) : (

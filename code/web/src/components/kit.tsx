@@ -135,7 +135,7 @@ export function statusTone(status?: string | null): keyof typeof badgeTones {
   const s = (status ?? "").toLowerCase();
   if (["đã đóng", "đã duyệt", "đã chấm", "có mặt", "approved", "paid", "success"].includes(s)) return "green";
   if (["chưa đóng", "từ chối", "vắng mặt", "rejected", "failed"].includes(s)) return "red";
-  if (["chờ duyệt", "đi trễ", "pending"].includes(s)) return "amber";
+  if (["chờ duyệt", "đi trễ", "nộp trễ", "pending"].includes(s)) return "amber";
   if (["đã nộp"].includes(s)) return "blue";
   return "gray";
 }
