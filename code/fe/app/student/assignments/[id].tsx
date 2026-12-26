@@ -1,13 +1,15 @@
 import { assignmentService } from "@/services/assignment.service";
 import { studentService } from "@/services/student.service";
 import { submissionService } from "@/services/submission.service";
+import { UploadTask, uploadToCloudinary } from "@/services/upload.service";
+import { getErrorMessage } from "@/utils/error";
 import { AssignmentResponse } from "@/types/assignment";
 import { SubmissionResponse } from "@/types/submission";
 import { Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -18,7 +20,6 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-  Platform,
   TouchableWithoutFeedback,
   Linking,
 } from "react-native";
@@ -37,6 +38,54 @@ export default function StudentAssignmentDetailScreen() {
 
   const [fileAsset, setFileAsset] = useState<any>(null);
   const [fileTitle, setFileTitle] = useState("");
+
+  // Trạng thái tải file lên Cloudinary (diễn ra ngay khi chọn file)
+  const [uploadState, setUploadState] = useState<"idle" | "uploading" | "done" | "error">("idle");
+  const [progress, setProgress] = useState(0);
+  const [uploadError, setUploadError] = useState("");
+  const uploadRef = useRef<{ publicId?: string; task?: UploadTask; done: boolean }>({ done: false });
+
+  // Bỏ file đang chọn: dừng tải, và xóa trên Cloudinary nếu đã tải xong mà chưa nộp
+  const releaseUpload = useCallback(() => {
+    const current = uploadRef.current;
+    uploadRef.current = { done: false };
+    current.task?.abort();
+    if (current.done && current.publicId) {
+      submissionService.discardUploadedFile(current.publicId).catch((err) => console.log("Discard file error:", err));
+    }
+  }, []);
+
+  // Rời màn hình thì dọn file chưa nộp
+  useEffect(() => releaseUpload, [releaseUpload]);
+
+  const startUpload = async (asset: DocumentPicker.DocumentPickerAsset) => {
+    releaseUpload();
+    const ticket: { publicId?: string; task?: UploadTask; done: boolean } = { done: false };
+    uploadRef.current = ticket;
+    setUploadState("uploading");
+    setProgress(0);
+    setUploadError("");
+
+    try {
+      const signature = await submissionService.getUploadSignature(asset.name);
+      if (uploadRef.current !== ticket) return; // người dùng đã đổi file khác
+
+      ticket.publicId = signature.publicId;
+      ticket.task = uploadToCloudinary(signature, asset, (percent) => {
+        if (uploadRef.current === ticket) setProgress(percent);
+      });
+      await ticket.task.promise;
+      if (uploadRef.current !== ticket) return;
+
+      ticket.done = true;
+      setUploadState("done");
+    } catch (error: any) {
+      if (uploadRef.current !== ticket) return;
+      console.log("Upload error:", error);
+      setUploadError(getErrorMessage(error));
+      setUploadState("error");
+    }
+  };
 
   const fetchData = useCallback(async () => {
     if (!id) return;
@@ -95,6 +144,7 @@ export default function StudentAssignmentDetailScreen() {
 
         setFileAsset(asset);
         setFileTitle(asset.name);
+        startUpload(asset);
       }
     } catch (err) {
       console.log("Error picking document:", err);
@@ -108,27 +158,30 @@ export default function StudentAssignmentDetailScreen() {
       return;
     }
 
+    const publicId = uploadRef.current.publicId;
+    if (uploadState !== "done" || !publicId) {
+      Alert.alert("Chưa sẵn sàng", "Vui lòng chờ file tải lên xong.");
+      return;
+    }
+
     try {
       setSubmitting(true);
+      await submissionService.submitUploaded({
+        assignmentId: id,
+        fileTitle: fileTitle.trim() || fileAsset.name,
+        publicId,
+      });
 
-      const formData = new FormData();
-      formData.append("AssignmentId", id);
-      formData.append("FileTitle", fileTitle || fileAsset.name);
-
-      // On React Native, we need to provide uri, name, and type for the file field
-      formData.append("File", {
-        uri:
-          Platform.OS === "ios"
-            ? fileAsset.uri.replace("file://", "")
-            : fileAsset.uri,
-        name: fileAsset.name,
-        type: fileAsset.mimeType || "application/octet-stream",
-      } as any);
-
-      await submissionService.submitAssignment(formData);
+      // File đã thuộc về bài nộp, không được xóa nữa
+      uploadRef.current = { done: false };
+      setFileAsset(null);
+      setFileTitle("");
+      setUploadState("idle");
 
       Alert.alert("Thành công", "Nộp bài tập thành công!");
       fetchData(); // Refresh to show submission status
+    } catch (error: any) {
+      Alert.alert("Nộp bài thất bại", getErrorMessage(error));
     } finally {
       setSubmitting(false);
     }
@@ -505,6 +558,26 @@ export default function StudentAssignmentDetailScreen() {
                     >
                       {fileTitle}
                     </Text>
+                    {uploadState === "uploading" && (
+                      <View className="w-56 mt-3">
+                        <View className="h-2 bg-blue-100 rounded-full overflow-hidden">
+                          <View className="h-full bg-bright-blue" style={{ width: `${progress}%` }} />
+                        </View>
+                        <Text className="text-gray-500 text-[10px] mt-1 text-center" style={{ fontFamily: "Poppins-Medium" }}>
+                          Đang tải lên... {progress}%
+                        </Text>
+                      </View>
+                    )}
+                    {uploadState === "done" && (
+                      <Text className="text-green-600 text-xs mt-2" style={{ fontFamily: "Poppins-Bold" }}>
+                        ✓ Đã tải lên, bấm nộp bài bên dưới
+                      </Text>
+                    )}
+                    {uploadState === "error" && (
+                      <Text className="text-red-500 text-[11px] mt-2 text-center" style={{ fontFamily: "Poppins-Medium" }}>
+                        {uploadError || "Tải file thất bại"}. Nhấn để chọn lại.
+                      </Text>
+                    )}
                     <Text
                       className="text-gray-400 text-[10px] mt-1"
                       style={{ fontFamily: "Poppins-Regular" }}
@@ -560,9 +633,9 @@ export default function StudentAssignmentDetailScreen() {
       {!submission && (
         <View className="absolute bottom-0 left-0 right-0 p-6 bg-white/80 border-t border-gray-100">
           <TouchableOpacity
-            className={`w-full py-4 rounded-3xl flex-row items-center justify-center shadow-lg shadow-blue-300 ${submitting ? "bg-blue-300" : "bg-bright-blue"}`}
+            className={`w-full py-4 rounded-3xl flex-row items-center justify-center shadow-lg shadow-blue-300 ${submitting || uploadState !== "done" ? "bg-blue-300" : "bg-bright-blue"}`}
             onPress={handleSubmit}
-            disabled={submitting}
+            disabled={submitting || uploadState !== "done"}
           >
             {submitting ? (
               <ActivityIndicator color="white" />
@@ -572,7 +645,7 @@ export default function StudentAssignmentDetailScreen() {
                   className="text-white text-lg mr-2"
                   style={{ fontFamily: "Poppins-Bold" }}
                 >
-                  {isExpired ? "Nộp muộn" : "Nộp bài tập"}
+                  {uploadState === "uploading" ? `Đang tải file... ${progress}%` : isExpired ? "Nộp muộn" : "Nộp bài tập"}
                 </Text>
                 <Ionicons name="arrow-forward" size={20} color="white" />
               </>
