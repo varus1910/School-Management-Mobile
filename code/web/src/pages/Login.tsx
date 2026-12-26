@@ -97,7 +97,7 @@ export default function Login() {
     <div className="grid min-h-screen bg-white lg:grid-cols-[1.1fr_1fr]">
       <div className="hidden flex-col bg-gradient-to-br from-brand-600 to-brand-900 p-12 text-white lg:flex">
         <div className="flex items-center gap-3">
-          <img src="/logo.png" alt="" className="h-11 w-11 rounded-xl bg-white object-contain p-1" />
+          <img src="/logo.svg" alt="" className="h-11 w-11 rounded-xl ring-2 ring-white/30" />
           <span className="text-xl font-bold">EduManage</span>
         </div>
         <Showcase />
@@ -106,7 +106,7 @@ export default function Login() {
 
       <div className="flex items-center justify-center p-6">
         <form onSubmit={submit} className="w-full max-w-sm">
-          <img src="/logo.png" alt="" className="mb-6 h-14 w-14 object-contain lg:hidden" />
+          <img src="/logo.svg" alt="" className="mb-6 h-14 w-14 object-contain lg:hidden" />
           <h1 className="text-2xl font-bold text-slate-900">Đăng nhập</h1>
           <p className="mt-1 mb-8 text-sm text-slate-500">Dùng tài khoản do nhà trường cấp.</p>
 
