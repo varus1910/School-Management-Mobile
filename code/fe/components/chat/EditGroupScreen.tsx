@@ -177,6 +177,9 @@ export default function EditGroupScreen({ rolePrefix: rolePrefixProp }: EditGrou
                 Thay đổi ảnh nhóm
               </Text>
             </TouchableOpacity>
+            <View style={{ width: 200 }}>
+              <UploadProgress upload={avatarUpload} />
+            </View>
           </View>
 
           <View style={{ gap: 8, marginBottom: 40 }}>

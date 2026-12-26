@@ -237,6 +237,9 @@ export default function NewGroupScreen({ rolePrefix: rolePrefixProp }: NewGroupS
                 </View>
               )}
             </TouchableOpacity>
+            <View style={{ width: 200 }}>
+              <UploadProgress upload={avatarUpload} />
+            </View>
           </View>
 
           {/* 1. Group Name Input */}
