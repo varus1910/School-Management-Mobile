@@ -1,8 +1,14 @@
 import { BookOpen, Building2, CreditCard, FileText, GraduationCap, Megaphone, NotebookPen, UserRound } from "lucide-react";
+import bannerAi from "../assets/banner-ai.png";
+import bannerClasses from "../assets/banner-classes.png";
+import bannerFees from "../assets/banner-fees.png";
+import bannerOverview from "../assets/banner-overview.png";
+import Banner, { type Slide } from "../components/Banner";
 import { Card, Empty, ErrorBox, Loading, Meter, Stat } from "../components/ui";
 import { get } from "../lib/api";
 import { dateTime, money, percent } from "../lib/format";
 import { useLoad } from "../lib/useLoad";
+import { useAuth } from "../store/auth";
 import { useConfig } from "../store/config";
 
 interface Stats {
@@ -25,6 +31,7 @@ const activityIcons: Record<string, typeof FileText> = {
 
 export default function AdminHome() {
   const schoolYear = useConfig((s) => s.schoolYear);
+  const name = useAuth((s) => s.user?.fullName);
   const { data, error, loading, reload } = useLoad(() => get<Stats>("/dashboard/stats", { schoolYear }), [schoolYear]);
 
   if (error) return <ErrorBox message={error} onRetry={reload} />;
@@ -34,8 +41,17 @@ export default function AdminHome() {
   const collected = finance.totalExpectedRevenue ? (finance.totalCollectedRevenue / finance.totalExpectedRevenue) * 100 : 0;
   const maxGrade = Math.max(1, ...academic.gradeDistribution.map((g) => g.count));
 
+  const slides: Slide[] = [
+    { theme: "blue", tag: "Tổng quan", title: `Chào ${name}`, text: `Năm học ${schoolYear} – ${schoolYear + 1}: ${data.totalStudents} học sinh và ${data.totalTeachers} giáo viên đang hoạt động.`, image: bannerOverview, to: "users", action: "Quản lý người dùng" },
+    { theme: "teal", tag: "Đào tạo", title: `${data.totalClasses} lớp học, ${data.totalSubjects} môn học`, text: "Sắp xếp lớp, môn học, lịch học và lịch thi cho cả trường.", image: bannerClasses, to: "classes", action: "Xem lớp học" },
+    { theme: "orange", tag: "Học phí", title: `Đã thu ${percent(collected)} học phí`, text: `${money(finance.totalCollectedRevenue)} trên tổng ${money(finance.totalExpectedRevenue)}. ${finance.studentsWithOverdueFees} học sinh đang nợ quá hạn.`, image: bannerFees, to: "fees", action: "Xem học phí" },
+    { theme: "violet", tag: "Trợ lý AI", title: "Hỏi dữ liệu trường bằng tiếng Việt", text: "Tra cứu học sinh, giáo viên, lớp học mà không cần mở từng trang.", image: bannerAi, to: "ai", action: "Mở trợ lý" },
+  ];
+
   return (
     <div className="space-y-6">
+      <Banner slides={slides} />
+
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Học sinh" value={data.totalStudents} icon={GraduationCap} />
         <Stat label="Giáo viên" value={data.totalTeachers} icon={UserRound} tone="violet" />
