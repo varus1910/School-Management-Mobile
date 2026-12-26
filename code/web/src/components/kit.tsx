@@ -1,4 +1,4 @@
-import { CheckCircle2, ChevronLeft, ChevronRight, Loader2, type LucideIcon, Search, X, XCircle } from "lucide-react";
+import { Bell, CheckCircle2, ChevronLeft, ChevronRight, Loader2, type LucideIcon, Search, X, XCircle } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { create } from "zustand";
 import { Card, Empty, ErrorBox, Loading } from "./ui";
@@ -9,6 +9,8 @@ interface Toast {
   id: number;
   ok: boolean;
   text: string;
+  /** Có tiêu đề = popup thông tin (tin nhắn, thông báo mới) */
+  title?: string;
 }
 interface Ask {
   title: string;
@@ -19,10 +21,13 @@ interface Ask {
 
 const useOverlay = create<{ toasts: Toast[]; ask: Ask | null }>(() => ({ toasts: [], ask: null }));
 
-export function toast(text: string, ok = true) {
+const TOAST_MS = 4000;
+const dismiss = (id: number) => useOverlay.setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
+
+export function toast(text: string, ok = true, title?: string) {
   const id = Date.now() + Math.random();
-  useOverlay.setState((s) => ({ toasts: [...s.toasts, { id, ok, text }] }));
-  setTimeout(() => useOverlay.setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 4000);
+  useOverlay.setState((s) => ({ toasts: [...s.toasts, { id, ok, text, title }] }));
+  setTimeout(() => dismiss(id), TOAST_MS);
 }
 
 export function confirm(title: string, text: string, danger = true) {
@@ -71,11 +76,27 @@ export function Overlays() {
           </div>
         </Modal>
       )}
-      <div className="fixed right-4 bottom-4 z-[70] space-y-2" aria-live="polite">
+      {/* Popup kết quả: giữa phía trên màn hình, tự tắt sau vài giây */}
+      <div className="pointer-events-none fixed inset-x-0 top-5 z-[70] flex flex-col items-center gap-3 px-4" aria-live="polite">
         {toasts.map((t) => (
-          <div key={t.id} className="flex max-w-sm items-start gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm shadow-xl">
-            {t.ok ? <CheckCircle2 size={18} className="shrink-0 text-emerald-600" /> : <XCircle size={18} className="shrink-0 text-rose-600" />}
-            <span className="whitespace-pre-line">{t.text}</span>
+          <div
+            key={t.id}
+            role={t.ok ? "status" : "alert"}
+            className="toast-in pointer-events-auto relative w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/15"
+          >
+            <div className="flex items-start gap-3.5 p-4 pr-11">
+              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${t.title ? "bg-brand-50 text-brand-600" : t.ok ? "bg-emerald-50 text-emerald-600" : "bg-rose-50 text-rose-600"}`}>
+                {t.title ? <Bell size={20} /> : t.ok ? <CheckCircle2 size={22} /> : <XCircle size={22} />}
+              </span>
+              <div className="min-w-0 pt-0.5">
+                <p className="font-semibold text-slate-900">{t.title ?? (t.ok ? "Thành công" : "Không thành công")}</p>
+                <p className="mt-0.5 text-sm whitespace-pre-line text-slate-600">{t.text}</p>
+              </div>
+            </div>
+            <button onClick={() => dismiss(t.id)} className="absolute top-3 right-3 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100" aria-label="Đóng thông báo">
+              <X size={16} />
+            </button>
+            <span className={`toast-timer absolute bottom-0 left-0 h-1 ${t.title ? "bg-brand-500" : t.ok ? "bg-emerald-500" : "bg-rose-500"}`} style={{ animationDuration: `${TOAST_MS}ms` }} />
           </div>
         ))}
       </div>

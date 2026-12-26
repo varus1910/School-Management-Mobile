@@ -18,6 +18,34 @@ button {
   cursor: pointer;
 }
 
+/* Popup thông báo: trượt xuống khi hiện, thanh dưới chạy hết thì tự tắt */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.97);
+  }
+}
+@keyframes toast-timer {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0;
+  }
+}
+.toast-in {
+  animation: toast-in 0.25s ease-out;
+}
+.toast-timer {
+  animation: toast-timer linear forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-in,
+  .toast-timer {
+    animation: none;
+  }
+}
+
 /* Giữ màu khi xuất báo cáo PDF */
 @media print {
   body {

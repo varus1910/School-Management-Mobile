@@ -24,9 +24,9 @@ export default function Layout() {
     const fresh = live.filter((c) => c.lastMessageAt > since.current && c.lastMessage?.senderId !== user.id);
     if (fresh.length === 0) return;
     since.current = Math.max(...fresh.map((c) => c.lastMessageAt));
-    if (!pathname.endsWith("/chat")) fresh.forEach((c) => toast(`Tin nhắn mới từ ${c.lastMessage?.senderName ?? "một người"}`));
+    if (!pathname.endsWith("/chat")) fresh.forEach((c) => toast(c.lastMessage?.content ?? "", true, `Tin nhắn mới từ ${c.lastMessage?.senderName ?? "một người"}`));
   }, [live]);
-  useLiveNotification((title) => toast(`Thông báo mới: ${title}`));
+  useLiveNotification((title) => toast(title, true, "Thông báo mới"));
 
   useEffect(() => {
     load();
