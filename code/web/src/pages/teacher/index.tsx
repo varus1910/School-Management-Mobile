@@ -3,7 +3,7 @@ import { type ReactNode, useState } from "react";
 import Courses from "../../components/Courses";
 import Events from "../../components/Events";
 import FileUpload, { useUploadField } from "../../components/FileUpload";
-import { Badge, Button, confirm, FormModal, Hero, IconButton, inputClass, ListCard, Loader, Modal, PAGE_SIZE, run, Select, statusTone, Table, Tabs, toast, type Values } from "../../components/kit";
+import { Badge, Button, confirm, DateInput, FormModal, Hero, IconButton, inputClass, ListCard, Loader, Modal, PAGE_SIZE, run, Select, statusTone, Table, Tabs, toast, type Values } from "../../components/kit";
 import { Avatar, Card, Empty } from "../../components/ui";
 import { usePeriod } from "../../components/views";
 import WeekGrid from "../../components/WeekGrid";
@@ -152,7 +152,7 @@ export function TeacherAttendance() {
   return (
     <div className="space-y-6">
       <Hero title="Điểm danh" subtitle="Dành cho giáo viên chủ nhiệm" icon={CalendarCheck} />
-      <input type="date" className={`${inputClass} !w-48`} value={day} max={today} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label="Ngày điểm danh" />
+      <DateInput className="w-52" label="Ngày điểm danh" value={day} max={today} onChange={(v) => v && v <= today && setDay(v)} />
       <WithHomeroom year={year}>{(id) => <AttendanceSheet key={id + day} classYearId={id} day={day} />}</WithHomeroom>
     </div>
   );
@@ -242,7 +242,7 @@ function WeeklyStats({ classYearId }: { classYearId: string }) {
     <>
       <label className="mb-3 flex items-center gap-3 text-sm text-slate-600">
         Tuần bắt đầu từ
-        <input type="date" className={`${inputClass} !w-44`} value={start} onChange={(e) => e.target.value && setStart(e.target.value)} />
+        <DateInput className="w-52" label="Ngày bắt đầu tuần" value={start} onChange={(v) => v && setStart(v)} />
       </label>
       <Loader load={() => attendanceService.getWeeklyAttendance({ classYearId, startDate: start })} deps={[classYearId, start]}>
         {(data) => (

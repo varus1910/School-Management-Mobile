@@ -1,5 +1,5 @@
-import { Bell, CheckCircle2, ChevronLeft, ChevronRight, Loader2, type LucideIcon, Search, X, XCircle } from "lucide-react";
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { Bell, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Loader2, type LucideIcon, Search, X, XCircle } from "lucide-react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import { Card, Empty, ErrorBox, Loading } from "./ui";
 import { useLoad } from "../lib/useLoad";
@@ -219,6 +219,89 @@ export type Values = Record<string, any>;
 export const inputClass =
   "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100";
 
+/**
+ * Ô ngày hiển thị dd/mm/yyyy (thêm hh:mm nếu withTime) thay cho ô của trình duyệt vốn theo ngôn ngữ máy.
+ * Giá trị vẫn là "yyyy-mm-dd" hoặc "yyyy-mm-ddThh:mm" như input gốc; nút lịch mở bảng chọn ngày của trình duyệt.
+ */
+export function DateInput({ value, onChange, withTime, id, required, min, max, label, className = "" }: {
+  value: string;
+  onChange: (value: string) => void;
+  withTime?: boolean;
+  id?: string;
+  required?: boolean;
+  min?: string;
+  max?: string;
+  label?: string;
+  className?: string;
+}) {
+  const picker = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const toText = (iso: string) => {
+    if (!iso) return "";
+    const text = `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+    return withTime && iso.length >= 16 ? `${text} ${iso.slice(11, 16)}` : text;
+  };
+  const [text, setText] = useState(toText(value));
+  useEffect(() => setText(toText(value)), [value]);
+
+  function type(raw: string) {
+    field.current?.setCustomValidity("");
+    const wrong = () => field.current?.setCustomValidity("Ngày giờ không có thật, vui lòng kiểm tra lại");
+    const digits = raw.replace(/\D/g, "").slice(0, withTime ? 12 : 8);
+    const parts = [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4, 8)].filter(Boolean).join("/");
+    setText(digits.length > 8 ? `${parts} ${digits.slice(8, 10)}${digits.length > 10 ? ":" + digits.slice(10) : ""}` : parts);
+    if (!digits) return onChange("");
+    if (digits.length < (withTime ? 12 : 8)) return;
+    const day = `${digits.slice(4, 8)}-${digits.slice(2, 4)}-${digits.slice(0, 2)}`;
+    // bỏ qua ngày không có thật như 31/02
+    const real = !Number.isNaN(Date.parse(day)) && new Date(day + "T00:00:00Z").toISOString().slice(0, 10) === day;
+    if (!real) return wrong();
+    if (!withTime) return onChange(day);
+    const hh = Number(digits.slice(8, 10));
+    const mm = Number(digits.slice(10, 12));
+    if (hh < 24 && mm < 60) onChange(`${day}T${digits.slice(8, 10)}:${digits.slice(10, 12)}`);
+    else wrong();
+  }
+
+  return (
+    <div className={`relative ${className}`}>
+      <input
+        ref={field}
+        id={id}
+        required={required}
+        inputMode="numeric"
+        autoComplete="off"
+        aria-label={label}
+        placeholder={withTime ? "dd/mm/yyyy hh:mm" : "dd/mm/yyyy"}
+        pattern={withTime ? "\\d{2}/\\d{2}/\\d{4} \\d{2}:\\d{2}" : "\\d{2}/\\d{2}/\\d{4}"}
+        title={withTime ? "Nhập theo dạng ngày/tháng/năm giờ:phút" : "Nhập theo dạng ngày/tháng/năm"}
+        value={text}
+        onChange={(e) => type(e.target.value)}
+        className={`${inputClass} pr-11`}
+      />
+      <input
+        ref={picker}
+        type={withTime ? "datetime-local" : "date"}
+        tabIndex={-1}
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 left-4 h-0 w-0 opacity-0"
+        value={value}
+        min={min}
+        max={max}
+        onChange={(e) => e.target.value && onChange(e.target.value)}
+      />
+      <button
+        type="button"
+        onClick={() => picker.current?.showPicker?.()}
+        className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-brand-600"
+        aria-label="Mở lịch chọn ngày"
+      >
+        <CalendarDays size={18} />
+      </button>
+    </div>
+  );
+}
+
 export function Select({ value, onChange, options, placeholder, className = "" }: {
   value: string | number;
   onChange: (value: string) => void;
@@ -318,6 +401,8 @@ export function FormModal({ title, fields, initial = {}, submitLabel = "Lưu", e
                   <input type="checkbox" className="h-4 w-4 accent-brand-600" checked={!!values[f.name]} onChange={(e) => set(f.name, e.target.checked)} />
                   {f.label}
                 </label>
+              ) : f.type === "date" || f.type === "datetime-local" ? (
+                <DateInput id={f.name} required={!f.optional} withTime={f.type === "datetime-local"} value={values[f.name] ?? ""} onChange={(v) => set(f.name, v)} />
               ) : f.type === "file" ? (
                 <input {...common} type="file" accept={f.accept} onChange={(e) => set(f.name, e.target.files?.[0])} />
               ) : (
