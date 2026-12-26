@@ -30,7 +30,7 @@ export interface CreateLeaveRequestPayload {
   fromDate: string; // YYYY-MM-DD
   toDate: string; // YYYY-MM-DD
   reason: string;
-  image?: { uri: string; type: string; name: string } | null;
+  uploadedPublicId?: string; // ảnh đã tải thẳng lên Cloudinary
 }
 
 export interface ReviewLeaveRequestPayload {
