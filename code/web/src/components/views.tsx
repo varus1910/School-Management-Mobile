@@ -12,7 +12,7 @@ import type { FeeDetailResponse } from "../types/fee";
 import type { PaymentResponse } from "../types/payment";
 import type { StudentResultReport } from "../types/result";
 import type { ScheduleDetailItem } from "../types/schedule";
-import { Badge, Button, Hero, Loader, run, Select, statusTone, Table, Tabs } from "./kit";
+import { Badge, Button, Hero, Loader, Select, statusTone, Table, Tabs, attempt } from "./kit";
 import PaymentModal from "./PaymentModal";
 import { Card, Empty, Meter, Stat } from "./ui";
 import WeekGrid from "./WeekGrid";
@@ -205,7 +205,7 @@ export function FeesView({ head, who, load, pay }: Common & {
                         f.status === "Đã đóng" ? (
                           <span className="text-xs text-slate-400">{f.paidAt ? date(f.paidAt) : ""}</span>
                         ) : (
-                          <Button onClick={() => run(async () => setPayment(await pay(f)), "Đã tạo mã thanh toán")}>Đóng phí</Button>
+                          <Button onClick={() => attempt(async () => setPayment(await pay(f)))}>Đóng phí</Button>
                         ),
                     },
                   ]}

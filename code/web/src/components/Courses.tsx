@@ -9,7 +9,7 @@ import { teacherService } from "../services/teacher.service";
 import type { CourseResponse } from "../types/course";
 import type { PaymentResponse } from "../types/payment";
 import FileUpload, { useUploadField } from "./FileUpload";
-import { Badge, Button, confirm, FormModal, Hero, IconButton, Loader, Modal, Pager, PAGE_SIZE, run, SearchBox, statusTone, Tabs, toast, type Values } from "./kit";
+import { Badge, Button, confirm, FormModal, Hero, IconButton, Loader, Modal, Pager, PAGE_SIZE, run, SearchBox, statusTone, Tabs, toast, type Values, attempt } from "./kit";
 import PaymentModal from "./PaymentModal";
 import { Card, Empty } from "./ui";
 
@@ -245,7 +245,7 @@ export default function Courses({ mode }: { mode: CourseMode }) {
   }
 
   const openForm = (course?: CourseResponse) =>
-    run(async () => {
+    attempt(async () => {
       const me = await teacherService.getMe();
       const subjects = asList(await teacherService.getTeacherSubjects(me.teacherId));
       setForm({
@@ -253,7 +253,7 @@ export default function Courses({ mode }: { mode: CourseMode }) {
         subjects: subjects.map((s) => ({ value: s.subjectId, label: s.subjectName })),
         initial: course ? { courseName: course.courseName, price: course.price, subjectId: course.subjectId, description: course.description } : { price: 0 },
       });
-    }, "Nhập thông tin khoá học");
+    });
 
   async function setStatus(course: CourseResponse, status: "Approved" | "Rejected") {
     if (!(await confirm(status === "Approved" ? "Duyệt khoá học" : "Từ chối khoá học", `${course.courseName} – ${course.teacherName}`, status === "Rejected"))) return;

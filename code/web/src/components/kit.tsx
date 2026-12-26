@@ -29,6 +29,15 @@ export function confirm(title: string, text: string, danger = true) {
   return new Promise<boolean>((resolve) => useOverlay.setState({ ask: { title, text, danger, resolve } }));
 }
 
+/** Tải dữ liệu để mở hộp thoại: chỉ báo khi lỗi */
+export async function attempt(action: () => Promise<unknown>) {
+  try {
+    await action();
+  } catch (e) {
+    toast((e as Error).message, false);
+  }
+}
+
 /** Chạy một thao tác ghi: báo thành công/thất bại, trả true nếu xong */
 export async function run(action: () => Promise<unknown>, done: string) {
   try {

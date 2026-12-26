@@ -8,7 +8,7 @@ import { userService } from "../services/user.service";
 import { useAuth } from "../store/auth";
 import type { ConversationResponse, MemberInfo, MessageResponse } from "../types/conversation";
 import FileUpload, { useUploadField } from "./FileUpload";
-import { Button, confirm, FormModal, IconButton, inputClass, Loader, Modal, run, SearchBox, Tabs, toast } from "./kit";
+import { Button, confirm, FormModal, IconButton, inputClass, Loader, Modal, run, SearchBox, Tabs, toast, attempt } from "./kit";
 import { Avatar, Empty, ErrorBox, Loading } from "./ui";
 
 const roleLabel: Record<string, string> = { Admin: "Quản trị", Teacher: "Giáo viên", Student: "Học sinh", Parent: "Phụ huynh" };
@@ -288,10 +288,10 @@ export default function Chat() {
   const conversations = [...asList<ConversationResponse>(list.data)].sort((a, b) => b.lastUpdatedAt.localeCompare(a.lastUpdatedAt));
 
   async function startWith(userId: string, name: string, avatarUrl?: string | null) {
-    await run(async () => {
+    await attempt(async () => {
       const res = await conversationService.checkConversation(userId);
       setOpen({ id: res.data.conversationId ?? undefined, receiverId: userId, name, avatarUrl, isGroup: false });
-    }, `Đang chat với ${name}`);
+    });
     setTab("chats");
   }
 

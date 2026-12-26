@@ -1,6 +1,6 @@
 import { Pencil, Plus, Trash2, UserPlus, Wallet } from "lucide-react";
 import { useState } from "react";
-import { Badge, Button, confirm, FormModal, Hero, IconButton, ListCard, PAGE_SIZE, run, Select, statusTone, Tabs, type Values } from "../../components/kit";
+import { Badge, Button, confirm, FormModal, Hero, IconButton, ListCard, PAGE_SIZE, run, Select, statusTone, Tabs, type Values, attempt } from "../../components/kit";
 import { date, inputDate, money } from "../../lib/format";
 import { asList } from "../../lib/list";
 import { yearOptions } from "../../lib/options";
@@ -24,16 +24,16 @@ export default function FeesPage() {
   const refresh = () => setVersion((v) => v + 1);
 
   const openFee = (row?: FeeResponse) =>
-    run(async () => {
+    attempt(async () => {
       const classes = await classYearService.getClassYears({ schoolYear: String(year), pageSize: 100 });
       setFee({ row, classes: classes.map((c) => ({ value: c.classYearId, label: c.className })) });
-    }, "Nhập thông tin khoản thu");
+    });
 
   const openSingle = () =>
-    run(async () => {
+    attempt(async () => {
       const students = asList(await studentService.getStudents({ PageSize: 500 }));
       setSingle(students.map((s) => ({ value: s.studentId, label: `${s.fullName} (${s.className ?? "chưa có lớp"})` })));
-    }, "Chọn học sinh cần thu");
+    });
 
   return (
     <div className="space-y-6">

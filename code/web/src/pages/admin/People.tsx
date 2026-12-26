@@ -1,6 +1,6 @@
 import { Eye, GraduationCap, HeartHandshake, KeyRound, Lock, Pencil, Plus, Shield, Unlink, Unlock, UserCog, UserRound, Users } from "lucide-react";
 import { useState } from "react";
-import { Badge, Button, confirm, type Field, FormModal, Hero, IconButton, ListCard, Loader, Modal, PAGE_SIZE, run, Select, Table, type Values } from "../../components/kit";
+import { Badge, Button, confirm, type Field, FormModal, Hero, IconButton, ListCard, Loader, Modal, PAGE_SIZE, run, Select, Table, type Values, attempt } from "../../components/kit";
 import { Avatar, Card } from "../../components/ui";
 import { asList } from "../../lib/list";
 import { date, inputDate } from "../../lib/format";
@@ -49,7 +49,7 @@ export function UsersPage() {
   const refresh = () => setVersion((v) => v + 1);
 
   async function openCreate() {
-    await run(async () => {
+    await attempt(async () => {
       const [classes, subjects, students] = await Promise.all([
         classYearService.getClassYears({ schoolYear: String(schoolYear), pageSize: 100 }),
         subjectService.getSubjects(),
@@ -64,14 +64,14 @@ export function UsersPage() {
           students: asList(students).map((s) => ({ value: s.studentId, label: `${s.fullName} (${s.className ?? "?"})` })),
         },
       });
-    }, "Đã sẵn sàng nhập thông tin");
+    });
   }
 
   async function openEdit(id: string) {
-    await run(async () => {
+    await attempt(async () => {
       const u = await userService.getUserById(id);
       setModal({ kind: "edit", id, reload: refresh, initial: { fullName: u.fullName, email: u.email, phone: u.phoneNumber, birthday: inputDate(u.birthday), address: u.address } });
-    }, "Đã tải thông tin");
+    });
   }
 
   async function toggleLock(id: string, name: string, locked: boolean) {
@@ -223,13 +223,13 @@ export function StudentsPage() {
               icon={Pencil}
               label="Sửa hồ sơ"
               onClick={() =>
-                run(async () => {
+                attempt(async () => {
                   const x = await studentService.getStudentById(s.studentId);
                   setEdit({ id: s.studentId, initial: { fullName: x.fullName, email: x.email, phone: x.phoneNumber, birthday: inputDate(x.birthday), address: x.address } });
-                }, "Đã tải hồ sơ")
+                })
               }
             />
-            <IconButton icon={UserCog} label="Chuyển lớp" onClick={() => run(async () => setMove({ id: s.studentId, options: (await loadClasses()).map((c) => ({ value: c.classYearId, label: c.className })) }), "Chọn lớp mới")} />
+            <IconButton icon={UserCog} label="Chuyển lớp" onClick={() => attempt(async () => setMove({ id: s.studentId, options: (await loadClasses()).map((c) => ({ value: c.classYearId, label: c.className })) }))} />
           </>
         )}
       />
@@ -326,10 +326,10 @@ export function TeachersPage() {
               icon={Pencil}
               label="Sửa hồ sơ"
               onClick={() =>
-                run(async () => {
+                attempt(async () => {
                   const x = await teacherService.getTeacherById(t.teacherId);
                   setEdit({ id: t.teacherId, initial: { fullName: x.fullName, email: x.email, phoneNumber: x.phoneNumber, birthday: inputDate(x.birthday), address: x.address } });
-                }, "Đã tải hồ sơ")
+                })
               }
             />
           </>
@@ -376,7 +376,7 @@ function ParentDetail({ parentId }: { parentId: string }) {
               <Button
                 variant="ghost"
                 icon={Plus}
-                onClick={() => run(async () => setLinking(asList(await studentService.getStudents({ PageSize: 500 })).map((s) => ({ value: s.studentId, label: `${s.fullName} (${s.className ?? "?"})` }))), "Chọn học sinh")}
+                onClick={() => attempt(async () => setLinking(asList(await studentService.getStudents({ PageSize: 500 })).map((s) => ({ value: s.studentId, label: `${s.fullName} (${s.className ?? "?"})` }))))}
               >
                 Gắn con
               </Button>

@@ -1,7 +1,7 @@
 import { ArrowUpCircle, BookOpen, Building2, CalendarDays, CalendarRange, Eye, FileUp, Pencil, Plus, Shuffle, Trash2, UserPlus, Users } from "lucide-react";
 import { useState } from "react";
 import WeekGrid from "../../components/WeekGrid";
-import { Badge, Button, confirm, type Field, FormModal, Hero, IconButton, ListCard, Loader, Modal, PAGE_SIZE, pageOf, run, Select, Table, Tabs, type Values } from "../../components/kit";
+import { Badge, Button, confirm, type Field, FormModal, Hero, IconButton, ListCard, Loader, Modal, PAGE_SIZE, pageOf, run, Select, Table, Tabs, type Values, attempt } from "../../components/kit";
 import { Avatar } from "../../components/ui";
 import { date, dayNames, hm, inputDate } from "../../lib/format";
 import { examTypes, gradeOptions, termOptions, yearOptions } from "../../lib/options";
@@ -28,7 +28,7 @@ function ClassStudents({ classYearId }: { classYearId: string }) {
             <Button
               variant="ghost"
               icon={UserPlus}
-              onClick={() => run(async () => setAdding(asList(await studentService.getStudents({ PageSize: 500 })).map((s) => ({ value: s.studentId, label: `${s.fullName} (${s.className ?? "chưa có lớp"})` }))), "Chọn học sinh")}
+              onClick={() => attempt(async () => setAdding(asList(await studentService.getStudents({ PageSize: 500 })).map((s) => ({ value: s.studentId, label: `${s.fullName} (${s.className ?? "chưa có lớp"})` }))))}
             >
               Xếp học sinh vào lớp
             </Button>
@@ -119,7 +119,7 @@ export function ClassesPage() {
   const [form, setForm] = useState<{ id?: string; initial: Values; teachers: { value: string; label: string }[] }>();
   const [promoting, setPromoting] = useState(false);
 
-  const open = (id?: string, initial: Values = { schoolYear: year }) => run(async () => setForm({ id, initial, teachers: await teacherOptions() }), "Nhập thông tin lớp");
+  const open = (id?: string, initial: Values = { schoolYear: year }) => attempt(async () => setForm({ id, initial, teachers: await teacherOptions() }));
 
   return (
     <div className="space-y-6">
@@ -260,11 +260,11 @@ function ScheduleDetail({ scheduleId }: { scheduleId: string }) {
 
   // Ghép mọi cặp môn – giáo viên để chọn một lần
   const openAdd = () =>
-    run(async () => {
+    attempt(async () => {
       const subjects = asList(await subjectService.getSubjects());
       const pairs = await Promise.all(subjects.map(async (s) => asList(await subjectService.getTeachersBySubject(s.subjectId)).map((t) => ({ value: t.teacherSubjectId, label: `${s.subjectName} – ${t.fullName}` }))));
       setAdding(pairs.flat());
-    }, "Chọn tiết học");
+    });
 
   return (
     <Loader load={() => scheduleService.getScheduleDetails(scheduleId)} deps={[scheduleId]}>
@@ -311,10 +311,10 @@ export function SchedulesPage() {
   const [form, setForm] = useState<{ id?: string; initial: Values; classes: { value: string; label: string }[] }>();
 
   const open = (id?: string, initial: Values = { schoolYear: year, term, isActive: true }) =>
-    run(async () => {
+    attempt(async () => {
       const classes = await classYearService.getClassYears({ schoolYear: String(initial.schoolYear), pageSize: 100 });
       setForm({ id, initial, classes: classes.map((c) => ({ value: c.classYearId, label: c.className })) });
-    }, "Nhập thông tin lịch");
+    });
 
   return (
     <div className="space-y-6">
@@ -438,7 +438,7 @@ function ExamDetail({ examId }: { examId: string }) {
                       icon={Pencil}
                       label="Sửa môn thi"
                       onClick={() =>
-                        run(async () => {
+                        attempt(async () => {
                           const [subjects, teachers] = await Promise.all([subjectService.getSubjects(), teacherOptions()]);
                           setEdit({
                             id: s.examScheduleDetailId,
@@ -446,7 +446,7 @@ function ExamDetail({ examId }: { examId: string }) {
                             teachers,
                             initial: { subjectId: s.subjectId, teacherId: s.teacherId, roomName: s.roomName, date: inputDate(s.date), startTime: hm(s.startTime), finishTime: hm(s.finishTime) },
                           });
-                        }, "Sửa môn thi")
+                        })
                       }
                     />
                   )}
