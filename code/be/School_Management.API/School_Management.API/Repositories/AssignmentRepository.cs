@@ -17,8 +17,11 @@ namespace School_Management.API.Repositories
         private readonly INotificationService notificationService;
         private readonly ILogger<AssignmentRepository> logger;
 
-        public AssignmentRepository(ApplicationDbContext context, Cloudinary cloudinary, INotificationService notificationService, ILogger<AssignmentRepository> logger)
+        private readonly IUploadService uploadService;
+
+        public AssignmentRepository(ApplicationDbContext context, Cloudinary cloudinary, INotificationService notificationService, ILogger<AssignmentRepository> logger, IUploadService uploadService)
         {
+            this.uploadService = uploadService;
             this.context = context;
             this.cloudinary = cloudinary;
             this.notificationService = notificationService;
@@ -80,6 +83,13 @@ namespace School_Management.API.Repositories
             string fileUrl = "Không có dữ liệu";
             string? fileTitle = request.FileTitle?.Trim();
             string? publicId = null;
+
+            if (!string.IsNullOrEmpty(request.UploadedPublicId))
+            {
+                var uploaded = await uploadService.TakeFile(UploadPurpose.Assignment, userId, request.UploadedPublicId);
+                fileUrl = uploaded.Url;
+                publicId = uploaded.PublicId;
+            }
 
             try
             {
@@ -382,6 +392,7 @@ namespace School_Management.API.Repositories
 
             string? fileUrl = assignment.FileUrl;
             string? fileTitle = assignment.FileTitle;
+            string? publicId = assignment.PublicId;
 
             if (request.File != null && request.File.Length > 0)
             {
@@ -397,9 +408,19 @@ namespace School_Management.API.Repositories
                 if (uploadResult.Error != null) return (null, "UPLOAD_FILE_FAILED");
 
                 fileUrl = uploadResult.SecureUrl.ToString();
+                publicId = uploadResult.PublicId;
                 if (string.IsNullOrEmpty(fileTitle)) fileTitle = request.File.FileName;
 
             }
+            if (!string.IsNullOrEmpty(request.UploadedPublicId))
+            {
+                var uploaded = await uploadService.TakeFile(UploadPurpose.Assignment, userId, request.UploadedPublicId);
+                fileUrl = uploaded.Url;
+                publicId = uploaded.PublicId;
+            }
+
+            assignment.FileUrl = fileUrl ?? assignment.FileUrl;
+            assignment.PublicId = publicId;
             assignment.Title = request.Title;
             assignment.StartTime = officialStartTime.ToUniversalTime();
             assignment.FinishTime = officialFinishTime.ToUniversalTime();
