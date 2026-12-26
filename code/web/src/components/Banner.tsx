@@ -1,22 +1,23 @@
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type ComponentType, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 export interface Slide {
-  theme: "blue" | "teal" | "orange" | "violet";
+  theme: keyof typeof themes;
   tag: string;
   title: string;
   text: string;
-  image: string;
+  art: ComponentType<{ className?: string }>;
   to: string;
   action: string;
 }
 
+// Các sắc xanh cùng tông thương hiệu, mỗi chủ đề một sắc
 const themes = {
-  blue: "from-blue-600 to-blue-900",
-  teal: "from-teal-500 to-emerald-800",
-  orange: "from-orange-500 to-rose-700",
-  violet: "from-violet-600 to-indigo-900",
+  brand: "from-brand-600 to-brand-900",
+  navy: "from-slate-800 to-brand-900",
+  sky: "from-sky-600 to-brand-700",
+  indigo: "from-indigo-600 to-brand-900",
 };
 
 const DELAY = 5000;
@@ -57,9 +58,7 @@ export default function Banner({ slides }: { slides: Slide[] }) {
                 {s.action} <ArrowRight size={16} />
               </Link>
             </div>
-            <div className="hidden h-48 w-72 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-3 shadow-xl md:flex">
-              <img src={s.image} alt="" className={`h-full w-full object-contain transition-transform duration-700 ${i === index ? "scale-100" : "scale-90"}`} />
-            </div>
+            <s.art className={`hidden h-52 w-72 shrink-0 transition-transform duration-700 md:block ${i === index ? "scale-100" : "scale-90"}`} />
           </div>
         ))}
       </div>

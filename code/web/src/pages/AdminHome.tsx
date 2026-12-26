@@ -1,9 +1,6 @@
 import { BookOpen, Building2, CreditCard, FileText, GraduationCap, Megaphone, NotebookPen, Printer, UserRound } from "lucide-react";
-import bannerAi from "../assets/banner-ai.png";
-import bannerClasses from "../assets/banner-classes.png";
-import bannerFees from "../assets/banner-fees.png";
-import bannerOverview from "../assets/banner-overview.png";
 import Banner, { type Slide } from "../components/Banner";
+import { AssistantArt, DashboardArt, PaymentArt, ScheduleArt } from "../components/Illustrations";
 import { Button } from "../components/kit";
 import { Card, Empty, ErrorBox, Loading, Meter, Stat } from "../components/ui";
 import { get } from "../lib/api";
@@ -43,10 +40,10 @@ export default function AdminHome() {
   const maxGrade = Math.max(1, ...academic.gradeDistribution.map((g) => g.count));
 
   const slides: Slide[] = [
-    { theme: "blue", tag: "Tổng quan", title: `Chào ${name}`, text: `Năm học ${schoolYear} – ${schoolYear + 1}: ${data.totalStudents} học sinh và ${data.totalTeachers} giáo viên đang hoạt động.`, image: bannerOverview, to: "users", action: "Quản lý người dùng" },
-    { theme: "teal", tag: "Đào tạo", title: `${data.totalClasses} lớp học, ${data.totalSubjects} môn học`, text: "Sắp xếp lớp, môn học, lịch học và lịch thi cho cả trường.", image: bannerClasses, to: "classes", action: "Xem lớp học" },
-    { theme: "orange", tag: "Học phí", title: `Đã thu ${percent(collected)} học phí`, text: `${money(finance.totalCollectedRevenue)} trên tổng ${money(finance.totalExpectedRevenue)}. ${finance.studentsWithOverdueFees} học sinh đang nợ quá hạn.`, image: bannerFees, to: "fees", action: "Xem học phí" },
-    { theme: "violet", tag: "Trợ lý AI", title: "Hỏi dữ liệu trường bằng tiếng Việt", text: "Tra cứu học sinh, giáo viên, lớp học mà không cần mở từng trang.", image: bannerAi, to: "ai", action: "Mở trợ lý" },
+    { theme: "brand", tag: "Tổng quan", title: `Chào ${name}`, text: `Năm học ${schoolYear} – ${schoolYear + 1}: ${data.totalStudents} học sinh và ${data.totalTeachers} giáo viên đang hoạt động.`, art: DashboardArt, to: "users", action: "Quản lý người dùng" },
+    { theme: "sky", tag: "Đào tạo", title: `${data.totalClasses} lớp học, ${data.totalSubjects} môn học`, text: "Sắp xếp lớp, môn học, lịch học và lịch thi cho cả trường.", art: ScheduleArt, to: "classes", action: "Xem lớp học" },
+    { theme: "navy", tag: "Học phí", title: `Đã thu ${percent(collected)} học phí`, text: `${money(finance.totalCollectedRevenue)} trên tổng ${money(finance.totalExpectedRevenue)}. ${finance.studentsWithOverdueFees} học sinh đang nợ quá hạn.`, art: PaymentArt, to: "fees", action: "Xem học phí" },
+    { theme: "indigo", tag: "Trợ lý AI", title: "Hỏi dữ liệu trường bằng tiếng Việt", text: "Tra cứu học sinh, giáo viên, lớp học mà không cần mở từng trang.", art: AssistantArt, to: "ai", action: "Mở trợ lý" },
   ];
 
   return (
@@ -65,9 +62,9 @@ export default function AdminHome() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Học sinh" value={data.totalStudents} icon={GraduationCap} />
-        <Stat label="Giáo viên" value={data.totalTeachers} icon={UserRound} tone="violet" />
-        <Stat label="Lớp học" value={data.totalClasses} icon={Building2} tone="teal" />
-        <Stat label="Môn học" value={data.totalSubjects} icon={BookOpen} tone="orange" />
+        <Stat label="Giáo viên" value={data.totalTeachers} icon={UserRound} />
+        <Stat label="Lớp học" value={data.totalClasses} icon={Building2} />
+        <Stat label="Môn học" value={data.totalSubjects} icon={BookOpen} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
