@@ -84,6 +84,7 @@ export interface LessonAssignmentResponse {
 }
 
 export interface CreateLessonAssignmentPayload {
+  uploadedPublicId?: string; // file đã tải thẳng lên Cloudinary
   title: string;
   description: string;
   fileUrl?: string; // Keeping for backward compatibility or direct URL entry

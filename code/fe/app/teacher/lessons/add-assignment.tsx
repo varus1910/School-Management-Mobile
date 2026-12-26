@@ -19,6 +19,8 @@ import { StatusBar } from "expo-status-bar";
 import * as DocumentPicker from "expo-document-picker";
 import { lessonAssignmentService } from "../../../services/lesson.service";
 import { getErrorMessage } from "../../../utils/error";
+import { uploadBlockMessage, useDirectUpload } from "../../../hooks/useDirectUpload";
+import UploadProgress from "../../../components/UploadProgress";
 
 export default function AddAssignmentScreen() {
   const { lessonId } = useLocalSearchParams<{ lessonId: string }>();
@@ -29,6 +31,8 @@ export default function AddAssignmentScreen() {
   const [selectedFile, setSelectedFile] = useState<DocumentPicker.DocumentPickerResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const upload = useDirectUpload("assignment");
+
   const handlePickDocument = async () => {
     try {
       const result = await DocumentPicker.getDocumentAsync({
@@ -37,6 +41,8 @@ export default function AddAssignmentScreen() {
       });
       if (!result.canceled) {
         setSelectedFile(result);
+        const asset = result.assets[0];
+        upload.start({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType });
       }
     } catch (err) {
       console.log("Error picking document:", err);
@@ -57,6 +63,12 @@ export default function AddAssignmentScreen() {
       return;
     }
 
+    const blocked = uploadBlockMessage(upload.status);
+    if (blocked) {
+      Alert.alert("Chưa sẵn sàng", blocked);
+      return;
+    }
+
     try {
       setSubmitting(true);
       const fileAsset = selectedFile && !selectedFile.canceled ? selectedFile.assets[0] : null;
@@ -68,14 +80,9 @@ export default function AddAssignmentScreen() {
         fileUrl: assignmentFileUrl.trim() || undefined,
         fileTitle: fileAsset ? fileAsset.name : undefined,
         orderIndex: 99,
-        file: fileAsset
-          ? {
-              uri: fileAsset.uri,
-              name: fileAsset.name,
-              type: fileAsset.mimeType || "application/octet-stream",
-            }
-          : undefined,
+        uploadedPublicId: upload.publicId ?? undefined,
       });
+      upload.consume();
 
       Alert.alert("Thành công", "Đã thêm bài tập thành công");
       router.back();
@@ -199,10 +206,14 @@ export default function AddAssignmentScreen() {
                   </Text>
                 )}
                 {selectedFile && !selectedFile.canceled && (
+                  <UploadProgress upload={upload} />
+                )}
+                {selectedFile && !selectedFile.canceled && (
                   <TouchableOpacity
                     onPress={(e) => {
                       e.stopPropagation();
                       setSelectedFile(null);
+                      upload.reset();
                     }}
                     className="absolute top-3 right-3 bg-red-100 p-1.5 rounded-full"
                   >
