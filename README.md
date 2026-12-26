@@ -64,12 +64,15 @@ Shared: real-time chat (direct and group), notifications, AI assistant.
 | AI | Google Gemini + Semantic Kernel (function calling, RAG over uploaded documents) |
 | Services | SePay (QR payment + webhook), Cloudinary (files), Firebase Cloud Messaging |
 | Observability | Serilog, OpenTelemetry, Jaeger, Prometheus, Grafana, health check at `/health` |
+| Security & DevOps | JWT, role-based access control, Cloudflare WAF (rate limiting, DDoS protection), Docker, GitHub Actions CI/CD, Azure App Service |
 
 API responses use an envelope: HTTP `200` with the real status inside the body (for example `50200`, `50404`). The app's Axios interceptor unwraps it.
 
 ## 🏗️ Architecture
 
-`Mobile app → ASP.NET Core API (Controller → Service → Repository) → PostgreSQL`, with Firestore for real-time chat and SignalR for payment status.
+`Mobile app → Cloudflare WAF → ASP.NET Core API (Controller → Service → Repository) → PostgreSQL`, with Firestore for real-time chat and SignalR for payment status.
+
+**Deployment:** the backend runs on **Azure App Service**, deployed by **GitHub Actions** (CI/CD).
 
 <img width="800" alt="System architecture" src="https://github.com/user-attachments/assets/e18116d9-2913-4a67-ab4f-e4f983a985f2" />
 
@@ -110,9 +113,10 @@ The API runs at `http://localhost:5196` (Swagger: `/swagger`). Database migratio
 Create `fe/.env.local`:
 
 ```bash
-# Pick the line that matches your device
+# Pick the line that matches your setup
 API_URL=http://10.0.2.2:5196/api          # Android emulator
 # API_URL=http://<your-LAN-IP>:5196/api   # real phone on the same Wi-Fi
+# API_URL=https://student-management-api-bbfdh3f8agg0gehg.indonesiacentral-01.azurewebsites.net/api   # deployed API on Azure
 
 EXPO_PUBLIC_FIREBASE_API_KEY=
 EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=
@@ -123,6 +127,7 @@ EXPO_PUBLIC_FIREBASE_APP_ID=
 ```
 
 ```bash
+# from the code/ folder
 cd fe
 npm install
 npx expo start
