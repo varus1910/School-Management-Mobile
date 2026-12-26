@@ -25,6 +25,8 @@ import { getErrorMessage } from "../../utils/error";
 import { InfoField, ProfileHero } from "../../components/ui/ProfileParts";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { goBack } from "../../utils/navigation";
+import { uploadBlockMessage, useDirectUpload } from "../../hooks/useDirectUpload";
+import UploadProgress from "../../components/UploadProgress";
 
 export default function TeacherProfileScreen() {
   const { clearAuth, updateUserInfo } = useAuthStore();
@@ -32,6 +34,8 @@ export default function TeacherProfileScreen() {
   const [loading, setLoading] = useState(true);
   const [editVisible, setEditVisible] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const avatarUpload = useDirectUpload("avatar");
 
   // Edit form state
   const [editForm, setEditForm] = useState({
@@ -63,6 +67,7 @@ export default function TeacherProfileScreen() {
   };
 
   const openEdit = () => {
+    avatarUpload.reset();
     if (!profile) return;
     setEditForm({
       fullName: profile.fullName || "",
@@ -86,6 +91,11 @@ export default function TeacherProfileScreen() {
 
     if (!result.canceled) {
       const asset = result.assets[0];
+      avatarUpload.start({
+        uri: asset.uri,
+        name: asset.fileName || "avatar.jpg",
+        mimeType: asset.mimeType || "image/jpeg",
+      });
       setEditForm((prev) => ({
         ...prev,
         avatarUri: asset.uri,
@@ -104,6 +114,12 @@ export default function TeacherProfileScreen() {
       return;
     }
     
+    const blocked = uploadBlockMessage(avatarUpload.status);
+    if (blocked) {
+      Alert.alert("Chưa sẵn sàng", blocked);
+      return;
+    }
+
     try {
       setSaving(true);
       const formData = new FormData();
@@ -112,8 +128,8 @@ export default function TeacherProfileScreen() {
       if (editForm.phoneNumber) formData.append("PhoneNumber", editForm.phoneNumber);
       if (editForm.address) formData.append("Address", editForm.address);
       if (editForm.birthday) formData.append("Birthday", editForm.birthday);
-      if (editForm.avatarFile) {
-        formData.append("Avatar", editForm.avatarFile as any);
+      if (avatarUpload.publicId) {
+        formData.append("UploadedPublicId", avatarUpload.publicId);
       }
 
       const updated = await teacherService.updateMe(formData as any);
@@ -124,6 +140,8 @@ export default function TeacherProfileScreen() {
         fullName: updated.fullName,
         avatarUrl: updated.avatarUrl
       });
+      
+      avatarUpload.consume();
       
       setEditVisible(false);
       Alert.alert("Thành công", "Cập nhật hồ sơ thành công!");
@@ -225,6 +243,9 @@ export default function TeacherProfileScreen() {
                     )}
                   </TouchableOpacity>
                   <Text className="text-blue-600 mt-2 text-xs" style={{ fontFamily: "Poppins-Medium" }}>Thay đổi ảnh đại diện</Text>
+                  <View className="w-48">
+                    <UploadProgress upload={avatarUpload} />
+                  </View>
                 </View>
 
                 <View className="gap-5 pb-20">
