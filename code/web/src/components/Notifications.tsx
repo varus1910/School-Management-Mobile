@@ -1,17 +1,25 @@
-import { Bell, Trash2 } from "lucide-react";
+import { Bell, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { dateTime } from "../lib/format";
 import { asList } from "../lib/list";
 import { notificationService } from "../services/notification.service";
-import { Hero, IconButton, Loader, Pager, PAGE_SIZE, run } from "./kit";
+import { userService } from "../services/user.service";
+import { useAuth } from "../store/auth";
+import { Button, Hero, IconButton, Loader, type Option, Pager, PAGE_SIZE, run, attempt } from "./kit";
+import SendNotification from "./SendNotification";
 import { Card, Empty } from "./ui";
 
 export default function Notifications() {
   const [page, setPage] = useState(1);
+  const admin = useAuth((s) => s.user?.role === "admin");
+  const [sending, setSending] = useState<Option[]>();
+  const [version, setVersion] = useState(0);
+  const compose = () =>
+    attempt(async () => setSending(asList(await userService.getUsers({ PageSize: 1000 })).map((u) => ({ value: u.userId, label: u.fullName }))));
   return (
     <div className="space-y-6">
-      <Hero title="Thông báo" subtitle="Tin mới từ nhà trường" icon={Bell} theme="rose" />
-      <Loader load={() => notificationService.getAllNotifications({ pageNumber: page, pageSize: PAGE_SIZE })} deps={[page]}>
+      <Hero title="Thông báo" subtitle="Tin mới từ nhà trường" icon={Bell} theme="rose" actions={admin && <Button icon={Send} onClick={compose}>Gửi thông báo</Button>} />
+      <Loader load={() => notificationService.getAllNotifications({ pageNumber: page, pageSize: PAGE_SIZE })} deps={[page, version]}>
         {(data, reload) => (
           <Card>
             {asList(data).length === 0 && <Empty text="Bạn chưa có thông báo nào" />}
@@ -34,6 +42,7 @@ export default function Notifications() {
           </Card>
         )}
       </Loader>
+      {sending && <SendNotification people={sending} onClose={() => setSending(undefined)} onSent={() => setVersion((v) => v + 1)} />}
     </div>
   );
 }
