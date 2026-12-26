@@ -16,6 +16,8 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { Image } from "expo-image";
 import { conversationService } from "../../services/conversation.service";
+import { uploadBlockMessage, useDirectUpload } from "../../hooks/useDirectUpload";
+import UploadProgress from "../../components/UploadProgress";
 
 interface EditGroupScreenProps {
   rolePrefix?: "admin" | "teacher" | "student" | "parent";
@@ -37,6 +39,8 @@ export default function EditGroupScreen({ rolePrefix: rolePrefixProp }: EditGrou
   const [editGroupAvatar, setEditGroupAvatar] = useState<{ uri: string; file?: any } | null>(null);
   const [updatingGroup, setUpdatingGroup] = useState(false);
 
+  const avatarUpload = useDirectUpload("avatar");
+
   const handlePickGroupAvatar = async () => {
     let result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
@@ -47,6 +51,11 @@ export default function EditGroupScreen({ rolePrefix: rolePrefixProp }: EditGrou
 
     if (!result.canceled) {
       const asset = result.assets[0];
+      avatarUpload.start({
+        uri: asset.uri,
+        name: asset.fileName || "group_avatar.jpg",
+        mimeType: asset.mimeType || "image/jpeg",
+      });
       setEditGroupAvatar({
         uri: asset.uri,
         file: {
@@ -69,15 +78,22 @@ export default function EditGroupScreen({ rolePrefix: rolePrefixProp }: EditGrou
       return;
     }
 
+    const blocked = uploadBlockMessage(avatarUpload.status);
+    if (blocked) {
+      Alert.alert("Chưa sẵn sàng", blocked);
+      return;
+    }
+
     try {
       setUpdatingGroup(true);
       const formData = new FormData();
       formData.append("ConversationName", editGroupName.trim());
-      if (editGroupAvatar?.file) {
-        formData.append("Avatar", editGroupAvatar.file as any);
+      if (avatarUpload.publicId) {
+        formData.append("UploadedPublicId", avatarUpload.publicId);
       }
 
       await conversationService.updateGroup(conversationId, formData);
+      avatarUpload.consume();
       router.navigate({
         pathname: `/${rolePrefix}/chat/${conversationId}` as any,
         params: {

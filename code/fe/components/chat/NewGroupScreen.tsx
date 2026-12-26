@@ -19,6 +19,8 @@ import { userService } from "../../services/user.service";
 import { conversationService } from "../../services/conversation.service";
 import { useAuthStore } from "../../store/authStore";
 import { UserListItem } from "../../types/user";
+import { uploadBlockMessage, useDirectUpload } from "../../hooks/useDirectUpload";
+import UploadProgress from "../../components/UploadProgress";
 
 interface NewGroupScreenProps {
   rolePrefix?: "admin" | "teacher" | "student" | "parent";
@@ -44,6 +46,8 @@ export default function NewGroupScreen({ rolePrefix: rolePrefixProp }: NewGroupS
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [groupAvatar, setGroupAvatar] = useState<{ uri: string; file: any } | null>(null);
 
+  const avatarUpload = useDirectUpload("avatar");
+
   const handlePickAvatar = async () => {
     let result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
@@ -54,6 +58,11 @@ export default function NewGroupScreen({ rolePrefix: rolePrefixProp }: NewGroupS
 
     if (!result.canceled) {
       const asset = result.assets[0];
+      avatarUpload.start({
+        uri: asset.uri,
+        name: asset.fileName || "group_avatar.jpg",
+        mimeType: asset.mimeType || "image/jpeg",
+      });
       setGroupAvatar({
         uri: asset.uri,
         file: {
@@ -117,14 +126,21 @@ export default function NewGroupScreen({ rolePrefix: rolePrefixProp }: NewGroupS
       return;
     }
 
+    const blocked = uploadBlockMessage(avatarUpload.status);
+    if (blocked) {
+      Alert.alert("Chưa sẵn sàng", blocked);
+      return;
+    }
+
     try {
       setCreating(true);
       const res = await conversationService.createGroup({
         groupName: groupName.trim(),
         memberIds: selectedUsers.map(u => u.userId),
-        avatar: groupAvatar?.file,
+        uploadedPublicId: avatarUpload.publicId ?? undefined,
       });
 
+      avatarUpload.consume();
       if (res.data) {
         router.replace({
           pathname: `/${rolePrefix}/chat/${res.data}` as any,

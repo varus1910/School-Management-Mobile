@@ -64,6 +64,9 @@ export const conversationService = {
       data = new FormData();
       (data as FormData).append("GroupName", payload.groupName);
       payload.memberIds.forEach((id) => (data as FormData).append("MemberIds", id));
+      if (payload.uploadedPublicId) {
+        (data as FormData).append("UploadedPublicId", payload.uploadedPublicId);
+      }
       if (payload.avatar) {
         (data as FormData).append("Avatar", payload.avatar);
       }
