@@ -1,5 +1,6 @@
 import axios, { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
 import { useAuth } from "../store/auth";
+import { getErrorMessage } from "./error";
 
 export const API_URL: string = import.meta.env.VITE_API_URL || "http://localhost:5196/api";
 
@@ -9,17 +10,21 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public status: number,
+    // giữ dạng giống lỗi của axios để dùng lại getErrorMessage
+    public response?: { status: number; data: any },
   ) {
     super(message);
   }
 }
 
-// Server trả HTTP 200 kèm { statusCode: 50xxx, data }. Một số API còn bọc thêm { success, data }.
-function unwrap(body: any) {
-  let value = body;
-  if (value && typeof value === "object" && "statusCode" in value) value = value.data;
-  if (value && typeof value === "object" && "success" in value && "data" in value) value = value.data;
-  return value;
+// Server trả HTTP 200 kèm { statusCode: 50xxx, data }
+function unwrapEnvelope(body: any) {
+  return body && typeof body === "object" && "statusCode" in body ? body.data : body;
+}
+
+// Một số API còn bọc thêm { success, data }
+function unwrapSuccess(body: any) {
+  return body && typeof body === "object" && "success" in body && "data" in body ? body.data : body;
 }
 
 function expiresSoon(token: string) {
@@ -41,7 +46,7 @@ async function refreshSession() {
     { refreshToken },
     { headers: { Authorization: `Bearer ${accessToken}` } },
   );
-  const data = unwrap(response.data);
+  const data = unwrapSuccess(unwrapEnvelope(response.data));
   if (!data?.accessToken) throw new Error("refresh failed");
   setSession({
     accessToken: data.accessToken,
@@ -66,8 +71,11 @@ api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
 function toError(body: any, status: number, isLogin: boolean) {
   // Token hết hạn hoặc không hợp lệ: đăng xuất, router sẽ đưa về trang đăng nhập
   if (status === 401 && !isLogin) useAuth.getState().clear();
-  const message = body?.message || body?.data?.message || body?.errorMessage || body?.data?.errorMessage;
-  return new ApiError(message || "Đã có lỗi xảy ra, vui lòng thử lại", status);
+  const detail = body?.data ?? body;
+  const response = { status, data: detail };
+  const message =
+    body?.message || detail?.message || detail?.errorMessage || (detail?.errors || detail?.title ? getErrorMessage({ response }) : "");
+  return new ApiError(message || "Đã có lỗi xảy ra, vui lòng thử lại", status, response);
 }
 
 api.interceptors.response.use(
@@ -76,7 +84,7 @@ api.interceptors.response.use(
     if (code >= 50400) {
       throw toError(response.data, code - 50000, !!response.config.url?.startsWith("/auth/login"));
     }
-    response.data = unwrap(response.data);
+    response.data = unwrapEnvelope(response.data);
     return response;
   },
   (error: AxiosError<any>) => {
@@ -93,5 +101,5 @@ api.interceptors.response.use(
 );
 
 export async function get<T>(url: string, params?: object): Promise<T> {
-  return (await api.get<T>(url, { params })).data;
+  return unwrapSuccess((await api.get<T>(url, { params })).data);
 }
