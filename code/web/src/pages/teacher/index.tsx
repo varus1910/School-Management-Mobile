@@ -59,6 +59,32 @@ export function TeacherSchedule() {
 
 // ─── Điểm danh (giáo viên chủ nhiệm) ───────────────────────────────────────
 const attendanceStatuses = ["Có mặt", "Đi trễ", "Vắng mặt"] as const;
+// Mỗi trạng thái một màu, giống app mobile
+const attendanceColors: Record<string, { on: string; dot: string }> = {
+  "Có mặt": { on: "bg-emerald-600 text-white ring-emerald-600", dot: "bg-emerald-500" },
+  "Đi trễ": { on: "bg-amber-500 text-white ring-amber-500", dot: "bg-amber-500" },
+  "Vắng mặt": { on: "bg-rose-600 text-white ring-rose-600", dot: "bg-rose-500" },
+};
+
+function StatusPicker({ value, onChange, name }: { value: string; onChange: (status: string) => void; name: string }) {
+  return (
+    <div className="flex gap-1.5" role="radiogroup" aria-label={`Trạng thái của ${name}`}>
+      {attendanceStatuses.map((s) => (
+        <button
+          key={s}
+          type="button"
+          role="radio"
+          aria-checked={value === s}
+          onClick={() => onChange(s)}
+          className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${value === s ? attendanceColors[s].on : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50"}`}
+        >
+          {value !== s && <span className={`h-2 w-2 rounded-full ${attendanceColors[s].dot}`} />}
+          {s}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function AttendanceSheet({ classYearId, day }: { classYearId: string; day: string }) {
   const [changes, setChanges] = useState<Record<string, Partial<AttendanceEntry>>>({});
@@ -78,6 +104,7 @@ function AttendanceSheet({ classYearId, day }: { classYearId: string; day: strin
           setBusy(false);
         }
         const saved = students.some((s) => s.attendanceId);
+        const count = (status: string) => students.filter((s) => entry(s).status === status).length;
         return (
           <Card
             title={`${students.length} học sinh`}
@@ -87,11 +114,21 @@ function AttendanceSheet({ classYearId, day }: { classYearId: string; day: strin
               <Empty text="Lớp chưa có học sinh" />
             ) : (
               <>
+                <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3 text-sm">
+                  {attendanceStatuses.map((s) => (
+                    <span key={s} className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1 font-medium text-slate-700 ring-1 ring-slate-200">
+                      <span className={`h-2 w-2 rounded-full ${attendanceColors[s].dot}`} /> {s}: <b>{count(s)}</b>
+                    </span>
+                  ))}
+                  <Button variant="ghost" className="ml-auto" icon={CheckCheck} onClick={() => students.forEach((s) => set(s.studentId, { status: "Có mặt" }))}>
+                    Tất cả có mặt
+                  </Button>
+                </div>
                 <div className="divide-y divide-slate-100">
                   {students.map((s) => (
                     <div key={s.studentId} className="flex flex-wrap items-center gap-3 py-3">
                       <span className="min-w-48 flex-1">{person(s.studentName, s.avatarUrl)}</span>
-                      <Tabs value={entry(s).status} onChange={(status) => set(s.studentId, { status })} tabs={attendanceStatuses.map((v) => ({ value: v, label: v }))} />
+                      <StatusPicker name={s.studentName} value={entry(s).status} onChange={(status) => set(s.studentId, { status: status as AttendanceEntry["status"] })} />
                       <input className={`${inputClass} sm:!w-52`} placeholder="Ghi chú" aria-label={`Ghi chú cho ${s.studentName}`} value={entry(s).note ?? ""} onChange={(e) => set(s.studentId, { note: e.target.value })} />
                     </div>
                   ))}
