@@ -1,5 +1,6 @@
 import {
   ClassAttendanceItem,
+  ClassAttendanceRaw,
   GetClassAttendanceParams,
   GetStudentAttendanceParams,
   GetWeeklyAttendanceParams,
@@ -55,10 +56,16 @@ export const attendanceService = {
   getClassAttendance: async (
     params: GetClassAttendanceParams
   ): Promise<ClassAttendanceItem[]> => {
-    const response = await apiClient.get<ClassAttendanceItem[]>("/attendances/class", {
+    const response = await apiClient.get<ClassAttendanceRaw[]>("/attendances/class", {
       params,
     });
-    return response.data;
+    // Trải phẳng attendanceInfo (null nếu chưa điểm danh) cho dễ dùng
+    return response.data.map(({ attendanceInfo, ...student }) => ({
+      ...student,
+      attendanceId: attendanceInfo?.attendanceId ?? null,
+      status: attendanceInfo?.status ?? null,
+      note: attendanceInfo?.note ?? null,
+    }));
   },
 
   // ─── TEACHER: GET WEEKLY ATTENDANCE STATISTICS ───────────────────────────────

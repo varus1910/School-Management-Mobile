@@ -12,6 +12,14 @@ export interface ClassAttendanceItem {
   avatarUrl?: string | null;
 }
 
+/** Dạng API thật trả về cho GET /attendances/class: trạng thái nằm trong attendanceInfo */
+export interface ClassAttendanceRaw {
+  studentId: string;
+  studentName: string;
+  avatarUrl?: string | null;
+  attendanceInfo: { attendanceId: string; status: AttendanceStatus; note: string | null } | null;
+}
+
 /** Response sau khi gọi POST điểm danh */
 export interface SubmitAttendanceResponse {
   date: string;         // "YYYY-MM-DD"
