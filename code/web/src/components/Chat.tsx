@@ -186,7 +186,9 @@ function Room({ open, live, onBack, onOpened, onChanged, onLeft }: {
     if (open.id && last && !messages.some((m) => m.id === last.id && m.isDeleted === last.isDeleted)) refresh(open.id);
   }, [live?.lastMessage?.id, live?.recalledId]);
 
-  useEffect(() => bottom.current?.scrollIntoView({ block: "nearest" }), [messages.length]);
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ block: "nearest" });
+  }, [messages.length]);
 
   async function send(e: FormEvent) {
     e.preventDefault();

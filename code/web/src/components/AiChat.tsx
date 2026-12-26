@@ -51,7 +51,9 @@ export default function AiChat() {
       .finally(() => setLoading(false));
   }, []);
 
-  useEffect(() => bottom.current?.scrollIntoView({ block: "nearest" }), [messages.length, thinking]);
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ block: "nearest" });
+  }, [messages.length, thinking]);
 
   async function ask(question: string) {
     if (!question.trim() || thinking) return;
