@@ -27,12 +27,13 @@ namespace School_Management.API.Services
             };
         }
 
-        public async Task<bool> DeleteSubmissionById(Guid submissionId)
+        public async Task<bool> DeleteSubmissionById(Guid submissionId, Guid userId)
         {
-            var (result, message) = await submissionRepository.DeleteSubmissionById(submissionId);
+            var (result, message) = await submissionRepository.DeleteSubmissionById(submissionId, userId);
             return message switch
             {
                 "NOT_FOUND_SUBMISSION" => throw new NotFoundException("Không tìm thấy bài nộp để xóa"),
+                "FORBIDDEN_SUBMISSION" => throw new ForbiddenException("Bạn không có quyền xóa bài nộp này"),
                 "CAN_NOT_DELETE_SUBMISSION" => throw new BadRequestException("Bài nộp này đã được chấm điểm, không thể xóa"),
                 "SUCCESS" => true,
                 _ => throw new Exception("Lỗi không xác định")
@@ -88,12 +89,13 @@ namespace School_Management.API.Services
             };
         }
 
-        public async Task<SubmissionResponse> UpdateSubmission(SubmissionUpdateRequest request, Guid submissionId)
+        public async Task<SubmissionResponse> UpdateSubmission(SubmissionUpdateRequest request, Guid submissionId, Guid userId)
         {
-            var (result, message) = await submissionRepository.UpdateSubmission(request, submissionId);
+            var (result, message) = await submissionRepository.UpdateSubmission(request, submissionId, userId);
             return message switch
             {
                 "NOT_FOUND_SUBMISSION" => throw new NotFoundException("Không tìm thấy bài nộp ban đầu"),
+                "FORBIDDEN_SUBMISSION" => throw new ForbiddenException("Bạn không có quyền sửa bài nộp này"),
                 "SUBMISSION_HAS_SCORE" => throw new ForbiddenException("Bài nộp đã được chấm, không thể cập nhật"),
                 "BIGGER_THAN_MAXSIZE" => throw new BadRequestException("Dung lượng tối đa của file là 20MB"),
                 "UPLOAD_FAILED" => throw new BadRequestException("Upload file thất bại"),

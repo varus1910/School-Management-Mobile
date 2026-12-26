@@ -109,10 +109,18 @@ namespace School_Management.API.Repositories
             }, "SUCCESS");
         }
 
-        public async Task<(bool result, string message)> DeleteSubmissionById(Guid submissionId)
+        private async Task<bool> IsOwnSubmission(Submission submission, Guid userId)
+        {
+            return await context.Student.AsNoTracking().AnyAsync(x => x.Id == submission.StudentId && x.UserId == userId);
+        }
+
+        public async Task<(bool result, string message)> DeleteSubmissionById(Guid submissionId, Guid userId)
         {
             var submission = await context.Submission.FirstOrDefaultAsync(x => x.Id == submissionId);
             if (submission == null) return (false, "NOT_FOUND_SUBMISSION");
+
+            // Chỉ học sinh nộp bài này mới được xóa
+            if (!await IsOwnSubmission(submission, userId)) return (false, "FORBIDDEN_SUBMISSION");
 
             if (submission.Status == "Đã chấm") return (false, "CAN_NOT_DELETE_SUBMISSION");
             try
@@ -289,13 +297,16 @@ namespace School_Management.API.Repositories
             return (result, "SUCCESS");
         }
 
-        public async Task<(SubmissionResponse? data, string message)> UpdateSubmission(SubmissionUpdateRequest request, Guid submissionId)
+        public async Task<(SubmissionResponse? data, string message)> UpdateSubmission(SubmissionUpdateRequest request, Guid submissionId, Guid userId)
         {
             using var transaction = await context.Database.BeginTransactionAsync();
             try
             {
                 var submission = await context.Submission.FirstOrDefaultAsync(x => x.Id == submissionId);
                 if (submission == null) return (null, "NOT_FOUND_SUBMISSION");
+
+                // Chỉ học sinh nộp bài này mới được sửa
+                if (!await IsOwnSubmission(submission, userId)) return (null, "FORBIDDEN_SUBMISSION");
 
                 if (submission.Status == "Đã chấm") return (null, "SUBMISSION_HAS_SCORE");
                 var oldPublicId = submission.PublicId;
