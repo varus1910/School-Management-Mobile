@@ -1,4 +1,4 @@
-import { LogOut, Menu, X } from "lucide-react";
+import { ChevronRight, LogOut, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { api } from "../lib/api";
@@ -14,7 +14,7 @@ export default function Layout() {
   const user = useAuth((s) => s.user)!;
   const { loaded, load } = useConfig();
   const [open, setOpen] = useState(false);
-  const { pathname } = useLocation();
+  const pathname = useLocation().pathname.replace(/(.)\/$/, "$1");
 
   // Báo tin nhắn và thông báo mới, đếm số tin chưa đọc trên menu
   const { live } = useLiveConversations();
@@ -34,7 +34,8 @@ export default function Layout() {
   useEffect(() => setOpen(false), [pathname]);
 
   const groups = navigation[user.role];
-  const current = groups.flatMap((g) => g.items).find((i) => pathname === `/${user.role}${i.path && `/${i.path}`}`);
+  const currentGroup = groups.find((g) => g.items.some((i) => pathname === `/${user.role}${i.path && `/${i.path}`}`));
+  const current = currentGroup?.items.find((i) => pathname === `/${user.role}${i.path && `/${i.path}`}`);
 
   async function logout() {
     const { refreshToken, clear } = useAuth.getState();
@@ -53,7 +54,7 @@ export default function Layout() {
         className={`print:hidden fixed inset-y-0 left-0 z-30 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}
       >
         <div className="flex h-16 items-center gap-2.5 px-5">
-          <img src="/logo.png" alt="" className="h-9 w-9 object-contain" />
+          <img src="/logo.svg" alt="" className="h-9 w-9 object-contain" />
           <span className="text-lg font-bold text-brand-600">EduManage</span>
           <button className="ml-auto text-slate-400 lg:hidden" onClick={() => setOpen(false)} aria-label="Đóng menu">
             <X size={20} />
@@ -71,8 +72,10 @@ export default function Layout() {
                   to={`/${user.role}${path && `/${path}`}`}
                   end
                   className={({ isActive }) =>
-                    `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                      isActive ? "bg-brand-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100"
+                    `relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                      isActive
+                        ? "bg-brand-50 font-semibold text-brand-700 before:absolute before:inset-y-1.5 before:-left-3 before:w-1 before:rounded-r-full before:bg-brand-600"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                     }`
                   }
                 >
@@ -94,7 +97,11 @@ export default function Layout() {
         <button className="text-slate-600 lg:hidden" onClick={() => setOpen(true)} aria-label="Mở menu">
           <Menu size={22} />
         </button>
-        <h1 className="truncate text-lg font-semibold text-slate-900">{current?.label}</h1>
+        <nav aria-label="Vị trí trang" className="flex min-w-0 items-center gap-1.5 text-sm">
+          <span className="hidden text-slate-400 sm:inline">{currentGroup?.title ?? roleName[user.role]}</span>
+          <ChevronRight size={15} className="hidden shrink-0 text-slate-300 sm:block" />
+          <h1 className="truncate font-semibold text-slate-900">{current?.label}</h1>
+        </nav>
         <TermSettings canEdit={user.role === "admin"} />
         <div className="ml-auto flex items-center gap-3 sm:ml-0">
           <div className="hidden text-right md:block">
