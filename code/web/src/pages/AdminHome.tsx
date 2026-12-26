@@ -1,9 +1,10 @@
-import { BookOpen, Building2, CreditCard, FileText, GraduationCap, Megaphone, NotebookPen, UserRound } from "lucide-react";
+import { BookOpen, Building2, CreditCard, FileText, GraduationCap, Megaphone, NotebookPen, Printer, UserRound } from "lucide-react";
 import bannerAi from "../assets/banner-ai.png";
 import bannerClasses from "../assets/banner-classes.png";
 import bannerFees from "../assets/banner-fees.png";
 import bannerOverview from "../assets/banner-overview.png";
 import Banner, { type Slide } from "../components/Banner";
+import { Button } from "../components/kit";
 import { Card, Empty, ErrorBox, Loading, Meter, Stat } from "../components/ui";
 import { get } from "../lib/api";
 import { dateTime, money, percent } from "../lib/format";
@@ -50,7 +51,17 @@ export default function AdminHome() {
 
   return (
     <div className="space-y-6">
-      <Banner slides={slides} />
+      <div className="print:hidden">
+        <Banner slides={slides} />
+      </div>
+      <div className="flex justify-end print:hidden">
+        <Button variant="soft" icon={Printer} onClick={() => window.print()}>
+          Tạo báo cáo PDF
+        </Button>
+      </div>
+      <h2 className="hidden text-xl font-bold print:block">
+        Báo cáo tổng quan năm học {schoolYear} – {schoolYear + 1}
+      </h2>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Học sinh" value={data.totalStudents} icon={GraduationCap} />
