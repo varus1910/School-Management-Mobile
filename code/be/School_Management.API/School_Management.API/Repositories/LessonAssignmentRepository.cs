@@ -6,6 +6,8 @@ using School_Management.API.Models.Domain;
 using School_Management.API.Models.DTO;
 using School_Management.API.Exceptions;
 
+using School_Management.API.Services;
+
 namespace School_Management.API.Repositories
 {
     public class LessonAssignmentRepository : ILessonAssignmentRepository
@@ -14,14 +16,17 @@ namespace School_Management.API.Repositories
         private readonly Cloudinary cloudinary;
         private readonly ILogger<LessonAssignmentRepository> logger;
 
-        public LessonAssignmentRepository(ApplicationDbContext context, Cloudinary cloudinary, ILogger<LessonAssignmentRepository> logger)
+        private readonly IUploadService uploadService;
+
+        public LessonAssignmentRepository(ApplicationDbContext context, Cloudinary cloudinary, ILogger<LessonAssignmentRepository> logger, IUploadService uploadService)
         {
+            this.uploadService = uploadService;
             this.context = context;
             this.cloudinary = cloudinary;
             this.logger = logger;
         }
 
-        public async Task<(LessonAssignmentResponse? data, string message)> CreateLessonAssignment(LessonAssignmentRequest request)
+        public async Task<(LessonAssignmentResponse? data, string message)> CreateLessonAssignment(LessonAssignmentRequest request, Guid userId)
         {
                 var lesson = await context.Lesson.AsNoTracking().Where(x => x.Id == request.LessonId)
                                                             .Select(g => new { g.Id, g.LessonName })
@@ -36,7 +41,7 @@ namespace School_Management.API.Repositories
                 string? publicId = null;
 
                 var longMaxSize = 20 * 1024 * 1024;
-                if (request.File.Length > longMaxSize) return (null, "BIGGER_THAN_MAXSIZE");
+                if (request.File != null && request.File.Length > longMaxSize) return (null, "BIGGER_THAN_MAXSIZE");
 
                 if (request.File != null && request.File.Length > 0)
                 {
@@ -55,6 +60,13 @@ namespace School_Management.API.Repositories
                     fileUrl = uploadResult.SecureUrl.ToString();
                     if (string.IsNullOrEmpty(fileTitle)) fileTitle = request.File.FileName;
                     publicId = uploadResult.PublicId;
+                }
+
+                if (!string.IsNullOrEmpty(request.UploadedPublicId))
+                {
+                    var uploaded = await uploadService.TakeFile(UploadPurpose.Assignment, userId, request.UploadedPublicId);
+                    fileUrl = uploaded.Url;
+                    publicId = uploaded.PublicId;
                 }
 
                 using var transaction = await context.Database.BeginTransactionAsync();
