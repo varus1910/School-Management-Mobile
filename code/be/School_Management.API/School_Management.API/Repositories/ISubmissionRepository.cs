@@ -12,7 +12,6 @@ namespace School_Management.API.Repositories
         public Task<(SubmissionResponse? data, string message)> UpdateSubmission(SubmissionUpdateRequest request, Guid submissionId, Guid userId);
         public Task<(bool result, string message)> DeleteSubmissionById(Guid submissionId, Guid userId);
         public Task<(SubmissionResponse? data, string? message)> CreateSubmissionFromUpload(Guid assignmentId, string fileTitle, UploadedFileInfo file, Guid userId);
-        public Task<bool> IsSubmissionFileUsed(string publicId);
 
     }
 }

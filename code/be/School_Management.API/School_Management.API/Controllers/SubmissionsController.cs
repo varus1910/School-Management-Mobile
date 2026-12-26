@@ -43,21 +43,6 @@ namespace School_Management.API.Controllers
         // ---------- Nộp bài bằng file tải thẳng lên Cloudinary ----------
 
         [HttpPost]
-        [Route("upload-signature")]
-        [ValidateModel]
-        [Authorize(Roles = "Student")]
-        public IActionResult CreateUploadSignature([FromBody] UploadSignatureRequest request)
-        {
-            if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Unauthorized(new
-            {
-                success = false,
-                message = "Phiên đăng nhập không hợp lệ hoặc đã hết hạn"
-            });
-            var result = submissionService.CreateUploadSignature(request.FileName!, userId);
-            return Ok(new { success = true, data = result });
-        }
-
-        [HttpPost]
         [Route("uploaded")]
         [ValidateModel]
         [Authorize(Roles = "Student")]
@@ -75,20 +60,6 @@ namespace School_Management.API.Controllers
                 message = "Nộp bài thành công",
                 data = result
             });
-        }
-
-        [HttpDelete]
-        [Route("uploaded-file")]
-        [Authorize(Roles = "Student")]
-        public async Task<IActionResult> DiscardUploadedFile([FromQuery] string publicId)
-        {
-            if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Unauthorized(new
-            {
-                success = false,
-                message = "Phiên đăng nhập không hợp lệ hoặc đã hết hạn"
-            });
-            await submissionService.DiscardUploadedFile(publicId, userId);
-            return Ok(new { success = true });
         }
 
         [HttpGet]

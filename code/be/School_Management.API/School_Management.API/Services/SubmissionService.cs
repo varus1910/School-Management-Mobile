@@ -16,15 +16,9 @@ namespace School_Management.API.Services
             this.uploadService = uploadService;
         }
 
-        public UploadSignatureResponse CreateUploadSignature(string fileName, Guid userId)
-        {
-            return uploadService.CreateSubmissionSignature(userId, fileName);
-        }
-
         public async Task<SubmissionResponse> CreateSubmissionFromUpload(SubmissionUploadedRequest request, Guid userId)
         {
-            await EnsureFileNotUsed(request.PublicId);
-            var file = await uploadService.GetSubmissionFile(userId, request.PublicId);
+            var file = await uploadService.TakeFile(UploadPurpose.Submission, userId, request.PublicId);
 
             var (result, message) = await submissionRepository.CreateSubmissionFromUpload(request.AssignmentId, request.FileTitle, file, userId);
             return message switch
@@ -37,18 +31,6 @@ namespace School_Management.API.Services
             };
         }
 
-        public async Task DiscardUploadedFile(string publicId, Guid userId)
-        {
-            // Không cho xóa file đang thuộc về một bài đã nộp
-            await EnsureFileNotUsed(publicId);
-            await uploadService.DeleteSubmissionFile(userId, publicId);
-        }
-
-        private async Task EnsureFileNotUsed(string publicId)
-        {
-            if (await submissionRepository.IsSubmissionFileUsed(publicId))
-                throw new ConflictException("File này đã được dùng cho một bài nộp");
-        }
         public async Task<SubmissionResponse> CreateSubmission(SubmissionRequest request, Guid userId)
         {
             var (result, message) = await submissionRepository.CreateSubmission(request, userId);

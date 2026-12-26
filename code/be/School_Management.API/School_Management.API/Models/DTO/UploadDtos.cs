@@ -4,6 +4,10 @@ namespace School_Management.API.Models.DTO
 {
     public class UploadSignatureRequest
     {
+        // submission | assignment | avatar | leave
+        [Required(ErrorMessage = "Loại file là bắt buộc")]
+        public string? Purpose { get; set; }
+
         [Required(ErrorMessage = "Tên file là bắt buộc")]
         [MaxLength(255, ErrorMessage = "Tên file quá dài")]
         public string? FileName { get; set; }
@@ -13,10 +17,10 @@ namespace School_Management.API.Models.DTO
     public class UploadSignatureResponse
     {
         public string UploadUrl { get; set; } = string.Empty;
-        public string ApiKey { get; set; } = string.Empty;
-        public long Timestamp { get; set; }
-        public string Signature { get; set; } = string.Empty;
         public string PublicId { get; set; } = string.Empty;
+
+        // Các trường app phải gửi kèm file, giữ nguyên tên
+        public Dictionary<string, string> Fields { get; set; } = new();
     }
 
     // File đã nằm trên Cloudinary, do server tự tra lại

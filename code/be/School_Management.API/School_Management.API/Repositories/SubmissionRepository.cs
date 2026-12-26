@@ -83,11 +83,6 @@ namespace School_Management.API.Repositories
             return await SaveSubmission(student, assignment, fileTitle.Trim(), file.Url, file.PublicId, timeSubmit, status);
         }
 
-        public async Task<bool> IsSubmissionFileUsed(string publicId)
-        {
-            return await context.Submission.IgnoreQueryFilters().AsNoTracking().AnyAsync(x => x.PublicId == publicId);
-        }
-
         private async Task<(SubmissionResponse? data, string? message)> SaveSubmission(Student student, Assignment assignment, string fileTitle, string fileUrl, string publicId, DateTimeOffset timeSubmit, string status)
         {
             var submission = new Submission
