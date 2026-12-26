@@ -37,6 +37,8 @@ namespace School_Management.API.Models.DTO
         public List<Guid> MemberIds { get; set; } = new();
 
         public IFormFile? Avatar { get; set; }
+        // Mã file app đã tải thẳng lên Cloudinary (thay cho việc gửi file qua server)
+        public string? UploadedPublicId { get; set; }
     }
 
     public class AddMembersRequest
