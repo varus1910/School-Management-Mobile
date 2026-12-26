@@ -262,7 +262,7 @@ builder.Services.AddScoped(sp =>
 {
     var kernelBuilder = Kernel.CreateBuilder();
 
-    var httpClient = new HttpClient { BaseAddress = new Uri("https://generativelanguage.googleapis.com/") };
+    var httpClient = new HttpClient(new GeminiRequestCompatibilityHandler()) { BaseAddress = new Uri("https://generativelanguage.googleapis.com/") };
 
     kernelBuilder.AddGoogleAIGeminiChatCompletion(
         modelId: "gemini-2.5-flash", 
