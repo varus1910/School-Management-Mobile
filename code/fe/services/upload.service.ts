@@ -1,11 +1,12 @@
 // Tải file thẳng lên Cloudinary bằng "giấy phép" (chữ ký) do backend cấp, có báo tiến trình.
+import apiClient from "./apiClient";
+
+export type UploadPurpose = "submission" | "assignment" | "avatar" | "leave";
 
 export interface UploadSignature {
   uploadUrl: string;
-  apiKey: string;
-  timestamp: number;
-  signature: string;
   publicId: string;
+  fields: Record<string, string>; // gửi kèm file, giữ nguyên tên
 }
 
 export interface LocalFile {
@@ -29,11 +30,7 @@ export function uploadToCloudinary(
 
   const promise = new Promise<void>((resolve, reject) => {
     const form = new FormData();
-    form.append("api_key", signature.apiKey);
-    form.append("timestamp", String(signature.timestamp));
-    form.append("signature", signature.signature);
-    form.append("public_id", signature.publicId);
-    form.append("overwrite", "false");
+    Object.entries(signature.fields).forEach(([name, value]) => form.append(name, value));
     form.append("file", {
       uri: file.uri,
       name: file.name,
@@ -71,3 +68,22 @@ export function uploadToCloudinary(
 
   return { promise, abort: () => xhr.abort() };
 }
+
+export const uploadService = {
+  /**
+   * Xin chữ ký tải file
+   * POST /api/uploads/signature
+   */
+  getSignature: async (purpose: UploadPurpose, fileName: string): Promise<UploadSignature> => {
+    const response = await apiClient.post<{ success: boolean; data: UploadSignature }>("/uploads/signature", { purpose, fileName });
+    return response.data.data;
+  },
+
+  /**
+   * Xóa file đã tải lên nhưng không dùng
+   * DELETE /api/uploads?publicId=
+   */
+  discard: async (publicId: string): Promise<void> => {
+    await apiClient.delete("/uploads", { params: { publicId } });
+  },
+};

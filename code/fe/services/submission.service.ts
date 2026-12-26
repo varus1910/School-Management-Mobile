@@ -1,6 +1,5 @@
 import { SubmissionFilterParams, SubmissionResponse, ScoreSubmissionRequest, SubmissionCreateRequest, SubmissionStudentRequest } from "../types/submission";
 import apiClient from "./apiClient";
-import { UploadSignature } from "./upload.service";
 
 export const submissionService = {
   /**
@@ -44,29 +43,12 @@ export const submissionService = {
   },
 
   /**
-   * Xin chữ ký để tải file bài nộp thẳng lên Cloudinary
-   * POST /api/submissions/upload-signature
-   */
-  getUploadSignature: async (fileName: string): Promise<UploadSignature> => {
-    const response = await apiClient.post<{ success: boolean; data: UploadSignature }>("/submissions/upload-signature", { fileName });
-    return response.data.data;
-  },
-
-  /**
    * Nộp bài bằng file đã tải lên (chỉ gửi mã file)
    * POST /api/submissions/uploaded
    */
   submitUploaded: async (payload: { assignmentId: string; fileTitle: string; publicId: string }): Promise<any> => {
     const response = await apiClient.post("/submissions/uploaded", payload);
     return response.data;
-  },
-
-  /**
-   * Xóa file đã tải lên nhưng không nộp
-   * DELETE /api/submissions/uploaded-file?publicId=
-   */
-  discardUploadedFile: async (publicId: string): Promise<void> => {
-    await apiClient.delete("/submissions/uploaded-file", { params: { publicId } });
   },
 
   /**
