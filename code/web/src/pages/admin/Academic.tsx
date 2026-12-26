@@ -327,7 +327,7 @@ export function SchedulesPage() {
             <Select className="max-w-40" value={term} onChange={setTerm} options={termOptions} />
           </>
         }
-        load={({ page }) => scheduleService.getSchedules({ page, pageSize: PAGE_SIZE, term, schoolYear: year })}
+        load={({ page }) => scheduleService.getSchedules({ pageNumber: page, pageSize: PAGE_SIZE, term, schoolYear: year })}
         rowKey={(s) => s.scheduleId}
         onRowClick={(s) => setDetail({ id: s.scheduleId, name: s.name })}
         columns={[

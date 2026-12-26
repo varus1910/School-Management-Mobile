@@ -16,7 +16,7 @@ export interface RoleListResponse {
 // ─── Query Params ──────────────────────────────────────────────────────────────
 
 export interface GetRolesParams {
-  page?: number;
+  pageNumber?: number;
   pageSize?: number;
   search?: string;
   sortBy?: string;

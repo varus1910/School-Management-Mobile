@@ -72,7 +72,7 @@ export interface ScheduleDetailResponse {
 // ─── Query Params ──────────────────────────────────────────────────────────────
 
 export interface GetSchedulesParams {
-  page?: number;
+  pageNumber?: number;
   pageSize?: number;
   classYearId?: string;
   teacherId?: string;

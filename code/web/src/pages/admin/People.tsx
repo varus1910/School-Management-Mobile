@@ -148,7 +148,7 @@ export function RolesPage() {
       <Hero title="Vai trò" subtitle="Nhóm quyền của hệ thống" icon={Shield} theme="violet" actions={<Button icon={Plus} onClick={() => setEditing({ name: "" })}>Thêm vai trò</Button>} />
       <ListCard
         deps={[version]}
-        load={({ page }) => roleService.getRoles({ page, pageSize: PAGE_SIZE })}
+        load={({ page }) => roleService.getRoles({ pageNumber: page, pageSize: PAGE_SIZE })}
         rowKey={(r) => r.roleId}
         columns={[
           { label: "Tên vai trò", render: (r) => <b>{r.name}</b> },
