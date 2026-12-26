@@ -208,11 +208,13 @@ export function Select({ value, onChange, options, placeholder, className = "" }
   );
 }
 
-export function FormModal({ title, fields, initial = {}, submitLabel = "Lưu", onSubmit, onClose }: {
+export function FormModal({ title, fields, initial = {}, submitLabel = "Lưu", extra, onSubmit, onClose }: {
   title: string;
   fields: Field[];
   initial?: Values;
   submitLabel?: string;
+  /** Nội dung thêm dưới các ô nhập, ví dụ ô tải file */
+  extra?: ReactNode;
   /** Ném lỗi để giữ form mở và hiện lỗi */
   onSubmit: (values: Values) => Promise<unknown>;
   onClose: () => void;
@@ -294,6 +296,7 @@ export function FormModal({ title, fields, initial = {}, submitLabel = "Lưu", o
             </div>
           );
         })}
+        {extra && <div className="col-span-2">{extra}</div>}
         {error && (
           <div className="col-span-2">
             <ErrorBox message={error} />
