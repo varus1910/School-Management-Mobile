@@ -1,5 +1,5 @@
 // Các màn hình chỉ xem, dùng chung cho học sinh và phụ huynh (khác nhau ở hàm tải dữ liệu)
-import { CalendarCheck, ClipboardList, FileClock, GraduationCap, Paperclip, Wallet } from "lucide-react";
+import { BadgeCheck, CalendarCheck, ClipboardList, Clock3, DoorOpen, FileClock, GraduationCap, Paperclip, UserRound, Wallet } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { date, dateTime, hm, money, percent } from "../lib/format";
 import { asList } from "../lib/list";
@@ -36,6 +36,42 @@ interface Common {
   who?: string;
 }
 
+// Mức điểm theo thang 10: giỏi / khá / trung bình / yếu
+function grade(score: number) {
+  if (score >= 8) return { text: "text-emerald-700", bg: "bg-emerald-50", bar: "bg-emerald-500", label: "Giỏi" };
+  if (score >= 6.5) return { text: "text-brand-700", bg: "bg-brand-50", bar: "bg-brand-600", label: "Khá" };
+  if (score >= 5) return { text: "text-amber-700", bg: "bg-amber-50", bar: "bg-amber-500", label: "Trung bình" };
+  return { text: "text-rose-700", bg: "bg-rose-50", bar: "bg-rose-500", label: "Yếu" };
+}
+
+const scoreColumns = [
+  { type: "Miệng", weight: 1 },
+  { type: "15 phút", weight: 1 },
+  { type: "Giữa kì", weight: 2 },
+  { type: "Cuối kì", weight: 3 },
+];
+
+/** Vòng tròn điểm trung bình */
+function ScoreRing({ value }: { value?: number }) {
+  const r = 52;
+  const length = 2 * Math.PI * r;
+  const filled = value === undefined ? 0 : Math.min(1, value / 10) * length;
+  return (
+    <div className="relative h-32 w-32 shrink-0">
+      <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">
+        <circle cx="60" cy="60" r={r} fill="none" stroke="currentColor" strokeWidth="10" className="text-white/15" />
+        <circle cx="60" cy="60" r={r} fill="none" stroke="currentColor" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${filled} ${length}`} className="text-white" />
+      </svg>
+      <div className="absolute inset-0 grid place-items-center text-center">
+        <div>
+          <p className="text-3xl font-bold">{value?.toFixed(2) ?? "—"}</p>
+          <p className="text-[11px] text-brand-100">/ 10 điểm</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ResultsView({ head, who, load }: Common & { load: (q: { schoolYear: number; term: number }) => Promise<StudentResultReport> }) {
   const p = usePeriod();
   return (
@@ -44,34 +80,91 @@ export function ResultsView({ head, who, load }: Common & { load: (q: { schoolYe
       {head}
       <div className="flex flex-wrap gap-3">{p.yearSelect}{p.termSelect}</div>
       <Loader load={() => load({ schoolYear: p.year, term: p.term })} deps={[who, p.year, p.term]}>
-        {(report) => (
-          <div className="space-y-5">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Stat label="Điểm trung bình" value={report.average?.toFixed(2) ?? "—"} icon={GraduationCap} />
-              <Stat label="Xếp loại" value={report.rating ?? "—"} icon={ClipboardList} tone="green" />
-              <Stat label="Số môn có điểm" value={report.subjectResults.length} icon={CalendarCheck} />
+        {(report) => {
+          const subjects = [...report.subjectResults].sort((a, b) => b.averageSubject - a.averageSubject);
+          const best = subjects[0];
+          const worst = subjects.at(-1);
+          return (
+            <div className="space-y-5">
+              <section className="grid gap-5 rounded-3xl bg-brand-600 p-6 text-white sm:grid-cols-[auto_1fr] sm:items-center sm:p-7">
+                <ScoreRing value={report.average} />
+                <div>
+                  <p className="text-sm text-brand-100">Điểm trung bình học kỳ {p.term} · Năm học {p.year} – {p.year + 1}</p>
+                  <p className="mt-1 text-3xl font-bold">Xếp loại {report.rating ?? "—"}</p>
+                  <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                    {[
+                      { label: "Số môn có điểm", value: subjects.length },
+                      { label: "Môn cao nhất", value: best ? `${best.subjectName} · ${best.averageSubject.toFixed(1)}` : "—" },
+                      { label: "Cần cố gắng", value: worst && subjects.length > 1 ? `${worst.subjectName} · ${worst.averageSubject.toFixed(1)}` : "—" },
+                    ].map((x) => (
+                      <div key={x.label} className="rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-white/15">
+                        <p className="text-xs text-brand-100">{x.label}</p>
+                        <p className="mt-0.5 truncate font-semibold">{x.value}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </section>
+
+              {subjects.length === 0 ? (
+                <Card><Empty text="Chưa có điểm trong học kỳ này" /></Card>
+              ) : (
+                <Card title="Bảng điểm chi tiết" action={<span className="text-xs text-slate-400">hs = hệ số</span>}>
+                  <div className="-mx-5 overflow-x-auto">
+                    <table className="w-full min-w-[680px] text-sm">
+                      <thead>
+                        <tr className="border-y border-slate-100 bg-slate-50/70 text-xs text-slate-500">
+                          <th className="px-5 py-3 text-left font-semibold">Môn học</th>
+                          {scoreColumns.map((c) => (
+                            <th key={c.type} className="px-3 py-3 text-center font-semibold">
+                              {c.type} <span className="font-normal text-slate-400">· hs{c.weight}</span>
+                            </th>
+                          ))}
+                          <th className="w-56 px-5 py-3 text-left font-semibold">Trung bình môn</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {subjects.map((s) => {
+                          const g = grade(s.averageSubject);
+                          return (
+                            <tr key={s.subjectId} className="hover:bg-slate-50/60">
+                              <td className="px-5 py-3.5 font-semibold text-slate-900">{s.subjectName}</td>
+                              {scoreColumns.map((c) => {
+                                const scores = s.detailResults.filter((d) => d.type === c.type);
+                                return (
+                                  <td key={c.type} className="px-3 py-3.5 text-center">
+                                    {scores.length === 0 ? (
+                                      <span className="text-slate-300">—</span>
+                                    ) : (
+                                      <span className="inline-flex flex-wrap justify-center gap-1">
+                                        {scores.map((d, i) => (
+                                          <span key={d.resultId ?? i} className={`min-w-8 rounded-lg px-2 py-1 font-semibold ${grade(d.value).bg} ${grade(d.value).text}`}>{d.value}</span>
+                                        ))}
+                                      </span>
+                                    )}
+                                  </td>
+                                );
+                              })}
+                              <td className="px-5 py-3.5">
+                                <div className="flex items-center gap-3">
+                                  <b className={`w-10 text-base ${g.text}`}>{s.averageSubject.toFixed(1)}</b>
+                                  <div className="h-2 flex-1 rounded-full bg-slate-100">
+                                    <div className={`h-2 rounded-full ${g.bar}`} style={{ width: `${Math.min(100, s.averageSubject * 10)}%` }} />
+                                  </div>
+                                  <span className={`w-20 text-right text-xs font-semibold ${g.text}`}>{g.label}</span>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+              )}
             </div>
-            {report.subjectResults.length === 0 ? (
-              <Card><Empty text="Chưa có điểm trong học kỳ này" /></Card>
-            ) : (
-              <div className="grid gap-4 md:grid-cols-2">
-                {report.subjectResults.map((s) => (
-                  <Card key={s.subjectId} title={s.subjectName} action={<b className="text-lg text-brand-700">{s.averageSubject.toFixed(2)}</b>}>
-                    <Meter label="Trung bình môn" value={s.averageSubject * 10} detail={`${s.averageSubject.toFixed(1)}/10`} />
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {s.detailResults.map((d, i) => (
-                        <span key={d.resultId ?? i} className="rounded-xl bg-slate-50 px-3 py-2 text-center">
-                          <span className="block text-xs text-slate-500">{d.type} · hs{d.weight}</span>
-                          <b>{d.value}</b>
-                        </span>
-                      ))}
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+          );
+        }}
       </Loader>
     </div>
   );
@@ -132,6 +225,11 @@ export function TimetableView({ head, who, load }: Common & { load: (q: { Term: 
   );
 }
 
+function daysUntil(iso: string) {
+  const days = Math.round((new Date(iso.slice(0, 10)).getTime() - new Date(new Date().toLocaleDateString("en-CA")).getTime()) / 86400000);
+  return days <= 0 ? "hôm nay" : days === 1 ? "ngày mai" : `còn ${days} ngày`;
+}
+
 export function ExamsView({ head, who, load }: Common & { load: (q: { type: string; term: number; schoolYear: number }) => Promise<MyExamScheduleDetailResponse[]> }) {
   const p = usePeriod();
   const [type, setType] = useState(examTypes[0].value);
@@ -145,23 +243,61 @@ export function ExamsView({ head, who, load }: Common & { load: (q: { type: stri
         {p.termSelect}
       </div>
       <Loader load={() => load({ type, term: p.term, schoolYear: p.year })} deps={[who, type, p.year, p.term]}>
-        {(items) => (
-          <Card>
-            <Table
-              rows={asList(items)}
-              rowKey={(e) => e.examScheduleDetailId}
-              empty="Chưa có lịch thi"
-              columns={[
-                { label: "Môn", render: (e) => <b>{e.subjectName}</b> },
-                { label: "Ngày", render: (e) => date(e.date) },
-                { label: "Giờ", render: (e) => `${hm(e.startTime)} - ${hm(e.finishTime)}` },
-                { label: "Phòng", render: (e) => e.roomName },
-                { label: "Số báo danh", render: (e) => e.identificationNumber },
-                { label: "Giám thị", render: (e) => e.teacherName },
-              ]}
-            />
-          </Card>
-        )}
+        {(items) => {
+          const exams = [...asList<MyExamScheduleDetailResponse>(items)].sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
+          if (exams.length === 0) return <Card><Empty text="Chưa có lịch thi" /></Card>;
+          const today = new Date().toLocaleDateString("en-CA");
+          const next = exams.find((e) => e.date.slice(0, 10) >= today);
+          const ids = new Set(exams.map((e) => e.identificationNumber));
+          const sameId = ids.size === 1 ? exams[0].identificationNumber : undefined;
+          return (
+            <div className="space-y-4">
+              <div className="flex flex-wrap gap-3 text-sm">
+                <span className="rounded-full bg-white px-4 py-2 text-slate-600 ring-1 ring-slate-200">
+                  <b className="text-slate-900">{exams.length}</b> môn thi
+                </span>
+                {sameId && (
+                  <span className="rounded-full bg-brand-50 px-4 py-2 text-brand-700 ring-1 ring-brand-100">
+                    Số báo danh: <b>{sameId}</b>
+                  </span>
+                )}
+                {next && (
+                  <span className="rounded-full bg-amber-50 px-4 py-2 text-amber-800 ring-1 ring-amber-100">
+                    Môn tiếp theo: <b>{next.subjectName}</b> · {daysUntil(next.date)}
+                  </span>
+                )}
+              </div>
+              <div className="grid gap-3 lg:grid-cols-2">
+                {exams.map((e) => {
+                  const d = new Date(e.date);
+                  const done = e.date.slice(0, 10) < today;
+                  const isNext = e === next;
+                  return (
+                    <article key={e.examScheduleDetailId} className={`flex gap-4 rounded-2xl border bg-white p-4 shadow-sm transition ${isNext ? "border-brand-200 ring-2 ring-brand-100" : "border-slate-200/70"} ${done ? "opacity-60" : ""}`}>
+                      <div className={`flex w-16 shrink-0 flex-col items-center justify-center rounded-xl py-2 ${isNext ? "bg-brand-600 text-white" : "bg-slate-50 text-slate-700"}`}>
+                        <span className="text-[11px] font-semibold uppercase opacity-80">{d.toLocaleDateString("vi-VN", { weekday: "short" })}</span>
+                        <span className="text-2xl leading-tight font-bold">{d.getDate()}</span>
+                        <span className="text-[11px] opacity-80">Th {d.getMonth() + 1}</span>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="truncate font-bold text-slate-900">{e.subjectName}</h3>
+                          {isNext ? <Badge tone="blue">Sắp thi</Badge> : done ? <Badge>Đã thi</Badge> : null}
+                        </div>
+                        <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm text-slate-600">
+                          <span className="flex items-center gap-1.5"><Clock3 size={15} className="text-slate-400" /> {hm(e.startTime)} – {hm(e.finishTime)}</span>
+                          <span className="flex items-center gap-1.5"><DoorOpen size={15} className="text-slate-400" /> Phòng {e.roomName}</span>
+                          {!sameId && <span className="flex items-center gap-1.5"><BadgeCheck size={15} className="text-slate-400" /> {e.identificationNumber}</span>}
+                          <span className="flex items-center gap-1.5 truncate"><UserRound size={15} className="shrink-0 text-slate-400" /> {e.teacherName}</span>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        }}
       </Loader>
     </div>
   );
