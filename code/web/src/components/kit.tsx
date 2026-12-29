@@ -1,6 +1,8 @@
 import { Bell, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Loader2, type LucideIcon, Search, X, XCircle } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { create } from "zustand";
+import { colorByName, colorOf } from "./theme";
 import { Card, Empty, ErrorBox, Loading } from "./ui";
 import { useLoad } from "../lib/useLoad";
 
@@ -438,16 +440,19 @@ export function Hero({ title, subtitle, icon: Icon, actions }: {
   icon: LucideIcon;
   actions?: ReactNode;
 }) {
+  // Màu đầu trang theo mục đang mở, ví dụ /admin/events
+  const color = colorOf(useLocation().pathname.split("/")[2] ?? "");
   return (
-    <header className="flex flex-wrap items-center gap-4">
-      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100">
-        <Icon size={22} />
+    <header className={`relative flex flex-wrap items-center gap-4 overflow-hidden rounded-2xl border bg-gradient-to-r to-white p-5 ${color.soft}`}>
+      <Icon size={120} className="pointer-events-none absolute -right-4 -bottom-8 text-slate-900/5 print:hidden" />
+      <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white shadow-md ${color.solid}`}>
+        <Icon size={24} />
       </span>
       <div className="min-w-0 flex-1">
         <h2 className="text-xl font-bold tracking-tight text-slate-900">{title}</h2>
         {subtitle && <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="relative flex flex-wrap gap-2">{actions}</div>}
     </header>
   );
 }
@@ -480,12 +485,13 @@ export function Table<T>({ columns, rows, rowKey, actions, onRowClick, empty = "
   onRowClick?: (row: T) => void;
   empty?: string;
 }) {
+  const section = colorOf(useLocation().pathname.split("/")[2] ?? "");
   if (rows.length === 0) return <Empty text={empty} />;
   return (
     <div className="-mx-5 overflow-x-auto">
       <table className="w-full min-w-[560px] text-left text-sm">
         <thead>
-          <tr className="border-b border-slate-100 text-xs tracking-wide text-slate-400 uppercase">
+          <tr className={`text-xs tracking-wide uppercase ${section.tile}`}>
             {columns.map((c) => (
               <th key={c.label} className={`px-5 py-3 font-semibold ${c.className ?? ""}`}>
                 {c.label}
@@ -495,11 +501,18 @@ export function Table<T>({ columns, rows, rowKey, actions, onRowClick, empty = "
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
-          {rows.map((row) => (
+          {rows.map((row, index) => (
             <tr key={rowKey(row)} onClick={onRowClick && (() => onRowClick(row))} className={`transition hover:bg-brand-50/40 ${onRowClick ? "cursor-pointer" : ""}`}>
-              {columns.map((c) => (
+              {columns.map((c, i) => (
                 <td key={c.label} className={`px-5 py-3 align-middle ${c.className ?? ""}`}>
-                  {c.render(row)}
+                  {i === 0 ? (
+                    <div className="flex items-center gap-3">
+                      <span className={`h-8 w-1.5 shrink-0 rounded-full bg-gradient-to-b ${colorByName(String(index)).solid}`} />
+                      <div className="min-w-0">{c.render(row)}</div>
+                    </div>
+                  ) : (
+                    c.render(row)
+                  )}
                 </td>
               ))}
               {actions && (

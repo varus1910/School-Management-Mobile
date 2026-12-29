@@ -1,3 +1,4 @@
+import { colorByName } from "./theme";
 // Các màn hình chỉ xem, dùng chung cho học sinh và phụ huynh (khác nhau ở hàm tải dữ liệu)
 import { BadgeCheck, CalendarCheck, ClipboardList, Clock3, DoorOpen, FileClock, GraduationCap, Paperclip, UserRound, Wallet } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -272,9 +273,10 @@ export function ExamsView({ head, who, load }: Common & { load: (q: { type: stri
                   const d = new Date(e.date);
                   const done = e.date.slice(0, 10) < today;
                   const isNext = e === next;
+                  const color = colorByName(e.subjectName);
                   return (
-                    <article key={e.examScheduleDetailId} className={`flex gap-4 rounded-2xl border bg-white p-4 shadow-sm transition ${isNext ? "border-brand-200 ring-2 ring-brand-100" : "border-slate-200/70"} ${done ? "opacity-60" : ""}`}>
-                      <div className={`flex w-16 shrink-0 flex-col items-center justify-center rounded-xl py-2 ${isNext ? "bg-brand-600 text-white" : "bg-slate-50 text-slate-700"}`}>
+                    <article key={e.examScheduleDetailId} className={`flex gap-4 rounded-2xl border bg-gradient-to-br to-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg ${color.soft} ${isNext ? "ring-2 ring-brand-500" : ""} ${done ? "opacity-70" : ""}`}>
+                      <div className={`flex w-16 shrink-0 flex-col items-center justify-center rounded-xl bg-gradient-to-br py-2 text-white shadow-md ${color.solid}`}>
                         <span className="text-[11px] font-semibold uppercase opacity-80">{d.toLocaleDateString("vi-VN", { weekday: "short" })}</span>
                         <span className="text-2xl leading-tight font-bold">{d.getDate()}</span>
                         <span className="text-[11px] opacity-80">Th {d.getMonth() + 1}</span>

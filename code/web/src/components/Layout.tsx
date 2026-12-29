@@ -7,6 +7,7 @@ import { useAuth } from "../store/auth";
 import { useConfig } from "../store/config";
 import { toast } from "./kit";
 import { navigation, roleName } from "./nav";
+import { colorOf } from "./theme";
 import TermSettings from "./TermSettings";
 import { Avatar, Loading } from "./ui";
 
@@ -72,14 +73,16 @@ export default function Layout() {
                   to={`/${user.role}${path && `/${path}`}`}
                   end
                   className={({ isActive }) =>
-                    `relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                    `relative flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                       isActive
                         ? "bg-brand-50 font-semibold text-brand-700 before:absolute before:inset-y-1.5 before:-left-3 before:w-1 before:rounded-r-full before:bg-brand-600"
                         : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                     }`
                   }
                 >
-                  <Icon size={18} />
+                  <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${colorOf(path).tile}`}>
+                    <Icon size={16} />
+                  </span>
                   {label}
                   {path === "chat" && unread > 0 && <span className="ml-auto rounded-full bg-rose-500 px-2 py-0.5 text-xs font-bold text-white">{unread}</span>}
                 </NavLink>

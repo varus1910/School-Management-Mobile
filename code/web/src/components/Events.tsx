@@ -1,4 +1,4 @@
-import { Clock, Megaphone, Pencil, Plus, Trash2 } from "lucide-react";
+import { CalendarDays, Clock, Megaphone, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { termOptions, yearOptions } from "../lib/options";
 import { hm, inputDate } from "../lib/format";
@@ -42,17 +42,18 @@ export default function Events({ canEdit = false }: { canEdit?: boolean }) {
                 const day = new Date(e.eventDate);
                 const past = day < new Date(new Date().toDateString());
                 return (
-                  <article key={e.eventId} className="flex gap-4 rounded-2xl border border-slate-200/70 bg-white p-4 shadow-sm transition hover:shadow-md">
-                    <div className={`flex w-20 shrink-0 flex-col items-center justify-center rounded-xl py-3 ${past ? "bg-slate-100 text-slate-400" : "bg-rose-50 text-rose-600"}`}>
+                  <article key={e.eventId} className={`flex gap-4 rounded-2xl border bg-gradient-to-br to-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg ${past ? "border-indigo-100 from-indigo-50" : "border-rose-200 from-rose-50"}`}>
+                    <div className={`flex w-20 shrink-0 flex-col items-center justify-center rounded-xl bg-gradient-to-br py-3 text-white shadow-md ${past ? "from-indigo-300 to-indigo-500" : "from-orange-400 to-rose-500"}`}>
+                      <CalendarDays size={16} className="mb-1 opacity-80" />
                       <span className="text-2xl font-bold">{day.getDate()}</span>
                       <span className="text-[11px] font-semibold uppercase">Tháng {day.getMonth() + 1}</span>
                     </div>
                     <div className="min-w-0 flex-1">
-                      <Badge tone={past ? "gray" : "green"}>{past ? "Đã kết thúc" : "Sắp diễn ra"}</Badge>
+                      <Badge tone={past ? "blue" : "green"}>{past ? "Đã kết thúc" : "Sắp diễn ra"}</Badge>
                       <h3 className="mt-1.5 font-semibold text-slate-900">{e.title}</h3>
                       <p className="line-clamp-2 text-sm text-slate-500">{e.body}</p>
-                      <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-400">
-                        <Clock size={13} /> {hm(e.startTime)} – {hm(e.finishTime)}
+                      <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                        <Clock size={13} className={past ? "text-indigo-500" : "text-rose-500"} /> {hm(e.startTime)} – {hm(e.finishTime)}
                       </p>
                     </div>
                     {canEdit && (
