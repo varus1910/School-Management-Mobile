@@ -10,9 +10,8 @@ namespace School_Management.API.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.RenameTable(
-                name: "CourseAssignment",
-                newName: "LessonAssignment");
+            // Database mới đã có sẵn bảng LessonAssignment nên chỉ đổi tên khi bảng cũ còn tồn tại
+            migrationBuilder.Sql("ALTER TABLE IF EXISTS \"CourseAssignment\" RENAME TO \"LessonAssignment\";");
         }
 
         /// <inheritdoc />
