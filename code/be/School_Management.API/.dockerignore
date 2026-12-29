@@ -1,0 +1,6 @@
+**/bin
+**/obj
+**/.vs
+**/Logs
+# Chứa secret, cấu hình được truyền lúc chạy qua biến môi trường
+**/appsettings.*.json
