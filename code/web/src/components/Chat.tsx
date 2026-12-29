@@ -1,3 +1,4 @@
+import { useLocation } from "react-router-dom";
 import { ArrowLeft, Check, CheckCheck, Clock3, Info, LogOut, MessagesSquare, Pencil, Send, SquarePen, Undo2, UserPlus, Users } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { type LiveConversation, useLiveConversations } from "../lib/firebase";
@@ -36,15 +37,17 @@ interface Open {
 }
 
 /** Tìm người dùng; `multiple` để chọn nhiều người vào nhóm */
-function PeoplePicker({ selected, onPick, exclude = [] }: { selected: string[]; onPick: (id: string, name: string, avatarUrl?: string | null) => void; exclude?: string[] }) {
+function PeoplePicker({ selected, onPick, exclude = [], fill }: { selected: string[]; onPick: (id: string, name: string, avatarUrl?: string | null) => void; exclude?: string[]; fill?: boolean }) {
   const me = useAuth((s) => s.user?.id);
   const [search, setSearch] = useState("");
   return (
     <div className="space-y-3">
-      <SearchBox value={search} onChange={setSearch} placeholder="Tìm theo họ tên..." />
+      <div className={fill ? "sticky top-0 z-10 bg-white pb-1" : ""}>
+        <SearchBox value={search} onChange={setSearch} placeholder="Tìm theo họ tên..." />
+      </div>
       <Loader load={() => userService.getUsers({ FullName: search || undefined, PageNumber: 1, PageSize: 50 })} deps={[search]}>
         {(data) => (
-          <div className="max-h-72 overflow-y-auto">
+          <div className={fill ? "" : "max-h-72 overflow-y-auto"}>
             {asList(data)
               .filter((u) => u.userId !== me && !exclude.includes(u.userId))
               .map((u) => (
@@ -368,6 +371,12 @@ export default function Chat() {
     setTab("chats");
   }
 
+  // Được mở từ nút "Nhắn tin" ở trang khác: vào thẳng cuộc trò chuyện với người đó
+  const target = useLocation().state as { userId: string; name: string; avatarUrl?: string | null } | null;
+  useEffect(() => {
+    if (target?.userId) startWith(target.userId, target.name, target.avatarUrl);
+  }, [target?.userId]);
+
   return (
     <div className="flex h-[calc(100vh-8rem)] min-h-96 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
       <aside className={`w-full flex-col border-r border-slate-100 md:flex md:w-80 ${open ? "hidden" : "flex"}`}>
@@ -381,7 +390,7 @@ export default function Chat() {
         </div>
         <div className="flex-1 overflow-y-auto px-2 pb-2">
           {tab === "people" ? (
-            <PeoplePicker selected={[]} onPick={startWith} />
+            <PeoplePicker fill selected={[]} onPick={startWith} />
           ) : list.error ? (
             <ErrorBox message={list.error} onRetry={list.reload} />
           ) : !list.data ? (

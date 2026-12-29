@@ -1,5 +1,6 @@
-import { BarChart3, CalendarCheck, CalendarDays, CheckCheck, ClipboardList, FileClock, GraduationCap, Paperclip, Pencil, Plus, School, Trash2, Users } from "lucide-react";
+import { Mail, MapPin, MessagesSquare, Phone, BarChart3, CalendarCheck, CalendarDays, CheckCheck, ClipboardList, FileClock, GraduationCap, Paperclip, Pencil, Plus, School, Trash2, Users } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Courses from "../../components/Courses";
 import Events from "../../components/Events";
 import FileUpload, { useUploadField } from "../../components/FileUpload";
@@ -20,12 +21,14 @@ import { scheduleService } from "../../services/schedule.service";
 import { studentService } from "../../services/student.service";
 import { submissionService } from "../../services/submission.service";
 import { teacherService } from "../../services/teacher.service";
+import { useAuth } from "../../store/auth";
 import { useConfig } from "../../store/config";
 import type { TeacherAssignmentListResponse } from "../../types/assignment";
 import type { AttendanceEntry, ClassAttendanceItem } from "../../types/attendance";
 import type { ClassYearSummary } from "../../types/classYear";
 import type { LeaveRequestResponse, LeaveRequestStatus } from "../../types/leaveRequest";
 import type { ResultItem } from "../../types/result";
+import type { TeacherListItem, TeacherResponse } from "../../types/teacher";
 
 const person = (name: string, url?: string | null) => (
   <span className="flex items-center gap-3">
@@ -725,7 +728,49 @@ export function TeacherExams() {
 }
 
 // ─── Đồng nghiệp ────────────────────────────────────────────────────────────
+function ColleagueDetail({ teacher, onClose }: { teacher: TeacherListItem; onClose: () => void }) {
+  const me = useAuth((s) => s.user?.id);
+  const navigate = useNavigate();
+  return (
+    <Modal title="Thông tin giáo viên" onClose={onClose}>
+      <div className="flex flex-col items-center gap-2 text-center">
+        <Avatar name={teacher.fullName} url={teacher.avatarUrl} size={96} />
+        <h3 className="text-lg font-bold text-slate-900">{teacher.fullName}</h3>
+        <div className="flex flex-wrap justify-center gap-1.5">
+          {teacher.subjectNames?.map((name) => <Badge key={name} tone="blue">{name}</Badge>)}
+        </div>
+      </div>
+      <Loader load={() => teacherService.getTeacherById(teacher.teacherId)} deps={[teacher.teacherId]}>
+        {(res) => {
+          const t = ((res as { data?: TeacherResponse }).data ?? res) as TeacherResponse;
+          return (
+            <dl className="mt-4 divide-y divide-slate-100 rounded-xl border border-slate-200 text-sm">
+              {([[Mail, "Email", t.email], [Phone, "Điện thoại", t.phoneNumber], [MapPin, "Địa chỉ", t.address]] as const).map(([Icon, label, value]) => (
+                <div key={label} className="flex items-center gap-3 px-4 py-2.5">
+                  <Icon size={16} className="text-brand-600" />
+                  <dt className="w-24 text-slate-500">{label}</dt>
+                  <dd className="min-w-0 flex-1 truncate font-medium text-slate-800">{value || "—"}</dd>
+                </div>
+              ))}
+            </dl>
+          );
+        }}
+      </Loader>
+      {teacher.userId !== me && (
+        <Button
+          className="mt-4 w-full justify-center"
+          icon={MessagesSquare}
+          onClick={() => navigate("/teacher/chat", { state: { userId: teacher.userId, name: teacher.fullName, avatarUrl: teacher.avatarUrl } })}
+        >
+          Nhắn tin
+        </Button>
+      )}
+    </Modal>
+  );
+}
+
 export function TeacherColleagues() {
+  const [open, setOpen] = useState<TeacherListItem>();
   return (
     <div className="space-y-6">
       <Hero title="Đồng nghiệp" subtitle="Giáo viên trong trường" icon={Users} />
@@ -733,11 +778,13 @@ export function TeacherColleagues() {
         search="Tìm theo tên giáo viên..."
         load={({ page, search }) => teacherService.getTeachers({ PageNumber: page, PageSize: PAGE_SIZE, FullName: search || undefined })}
         rowKey={(t) => t.teacherId}
+        onRowClick={setOpen}
         columns={[
           { label: "Giáo viên", render: (t) => person(t.fullName, t.avatarUrl) },
           { label: "Môn dạy", render: (t) => t.subjectNames?.join(", ") || "—" },
         ]}
       />
+      {open && <ColleagueDetail teacher={open} onClose={() => setOpen(undefined)} />}
     </div>
   );
 }
