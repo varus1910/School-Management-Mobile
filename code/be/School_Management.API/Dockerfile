@@ -22,4 +22,8 @@ RUN dotnet publish "./School_Management.API.csproj" -c $BUILD_CONFIGURATION -o /
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
+# Cho user "app" quyền ghi log
+USER root
+RUN mkdir -p /app/Logs && chown app /app/Logs
+USER app
 ENTRYPOINT ["dotnet", "School_Management.API.dll"]

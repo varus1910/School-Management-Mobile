@@ -1,0 +1,8 @@
+# Cho phép chạy "docker compose up -d --build" ngay tại thư mục gốc.
+# Cấu hình thật nằm trong be/, biến môi trường đọc từ be/.env
+name: be
+include:
+  - path:
+      - be/docker-compose.yml
+      - be/docker-compose.override.yml
+    project_directory: be

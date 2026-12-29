@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   api:
     build:
@@ -8,10 +6,55 @@ services:
     container_name: school_management_api
     ports:
       - "8080:8080"
+    env_file:
+      - path: .env
+        required: false
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
     depends_on:
-      - jaeger
-      - prometheus
-      - grafana
+      jaeger:
+        condition: service_started
+      prometheus:
+        condition: service_started
+      grafana:
+        condition: service_started
+      db:
+        condition: service_healthy
+        required: false
+
+  web:
+    build:
+      context: ../web
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8080/api}
+        VITE_FIREBASE_API_KEY: ${VITE_FIREBASE_API_KEY:-}
+        VITE_FIREBASE_AUTH_DOMAIN: ${VITE_FIREBASE_AUTH_DOMAIN:-}
+        VITE_FIREBASE_PROJECT_ID: ${VITE_FIREBASE_PROJECT_ID:-}
+        VITE_FIREBASE_STORAGE_BUCKET: ${VITE_FIREBASE_STORAGE_BUCKET:-}
+        VITE_FIREBASE_MESSAGING_SENDER_ID: ${VITE_FIREBASE_MESSAGING_SENDER_ID:-}
+        VITE_FIREBASE_APP_ID: ${VITE_FIREBASE_APP_ID:-}
+    container_name: school_management_web
+    ports:
+      - "${WEB_PORT:-3000}:80"
+    depends_on:
+      - api
+
+  # Database cục bộ, chỉ chạy khi .env có COMPOSE_PROFILES=localdb
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: school_management_db
+    profiles: ["localdb"]
+    environment:
+      - POSTGRES_DB=school
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d school"]
+      interval: 5s
+      retries: 20
+
+volumes:
+  pgdata:
