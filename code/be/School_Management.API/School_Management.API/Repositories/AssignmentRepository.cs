@@ -364,6 +364,8 @@ namespace School_Management.API.Repositories
             var assignment = await context.Assignment.Include(x => x.ClassYear).Include(x => x.TeacherSubject)
                                                      .FirstOrDefaultAsync(x => x.Id == assignmentId);
             if (assignment == null) return (null, "NOT_FOUND_ASSIGNMENT");
+            // Lúc sửa, client không gửi lớp thì giữ nguyên lớp cũ
+            if (request.ClassYearId == Guid.Empty) request.ClassYearId = assignment.ClassYearId;
 
             var teacher = await context.Teacher.Include(x => x.User)
                                                .FirstOrDefaultAsync(x => x.UserId == userId);
