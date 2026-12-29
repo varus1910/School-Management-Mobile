@@ -101,6 +101,8 @@ if (!string.IsNullOrEmpty(cloudinaryConfig["CloudName"]) &&
 else
 {
     Console.WriteLine("Warning: Cloudinary configuration is missing or incomplete.");
+    // Vẫn đăng ký để API khởi động được, chỉ các chức năng upload ảnh báo lỗi
+    builder.Services.AddSingleton(new Cloudinary(new Account("not-configured", "not-configured", "not-configured")));
 }
 
 
@@ -339,6 +341,31 @@ using (var scope = app.Services.CreateScope())
         var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         await dbContext.Database.MigrateAsync();
         Console.WriteLine("[DATABASE] Migrations applied successfully.");
+
+        // Database mới chưa có tài khoản nào: tạo admin đầu tiên nếu có khai báo SeedAdmin
+        var seedUsername = builder.Configuration["SeedAdmin:Username"];
+        var seedPassword = builder.Configuration["SeedAdmin:Password"];
+        if (!string.IsNullOrWhiteSpace(seedUsername) && !string.IsNullOrWhiteSpace(seedPassword))
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+            if ((await userManager.GetUsersInRoleAsync("Admin")).Count == 0)
+            {
+                var admin = new AppUser
+                {
+                    UserName = seedUsername,
+                    FullName = "Administrator",
+                    Address = "",
+                    PhoneNumber = "",
+                    Email = $"{seedUsername}@school.local",
+                    EmailConfirmed = true
+                };
+                var result = await userManager.CreateAsync(admin, seedPassword);
+                if (result.Succeeded) result = await userManager.AddToRoleAsync(admin, "Admin");
+                Console.WriteLine(result.Succeeded
+                    ? $"[SEED] Admin '{seedUsername}' created."
+                    : $"[SEED ERROR] {string.Join("; ", result.Errors.Select(e => e.Description))}");
+            }
+        }
     }
     catch (Exception ex)
     {

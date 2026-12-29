@@ -91,7 +91,9 @@ namespace School_Management.API.Services
             // Call insert RToken method
             await authRepository.AddRefreshToken(RToken);
 
-            var firebaseToken = await FirebaseAuth.DefaultInstance.CreateCustomTokenAsync(user.Id.ToString());
+            var firebaseToken = FirebaseAuth.DefaultInstance == null
+                ? null
+                : await FirebaseAuth.DefaultInstance.CreateCustomTokenAsync(user.Id.ToString());
 
             return new AuthResponse
             {
